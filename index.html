@@ -161,6 +161,8 @@
       .picker-row{display:flex;gap:8px;margin-bottom:12px}
       .picker-row select{flex:1;min-width:0;min-height:48px;border-radius:12px;border:1px solid var(--line);background:var(--surface);color:var(--ink);font-family:inherit;font-size:1rem;font-weight:700;padding:6px 10px;box-shadow:var(--shadow)}
       .mushaf-juz{display:flex;align-items:center;gap:8px;margin-bottom:10px;flex-wrap:wrap}
+      .reader-mode-badge{display:flex;align-items:center;gap:8px;flex-wrap:wrap;background:var(--green-soft);border:1px solid var(--gold-bright);border-radius:12px;padding:8px 12px;margin-bottom:12px;font-weight:700;font-size:.95rem;color:var(--ink)}
+      .reader-mode-badge span{flex:1;min-width:180px}
       .ayah-bar{position:sticky;top:8px;z-index:40;background:var(--green-deep);color:#f3ecd9;border:1px solid var(--gold-bright);border-radius:14px;padding:10px 12px;margin-bottom:12px;box-shadow:var(--shadow)}
       .ayah-bar .ab-head{display:flex;align-items:center;gap:8px;font-weight:700;font-size:.95rem}
       .ayah-bar .ab-head .grow{flex:1}
@@ -373,6 +375,13 @@
           <select id="reader-surah-select" aria-label="اختر السورة"></select>
           <select id="reader-juz-select" aria-label="اختر الجزء"></select>
         </div>
+        <div class="reader-mode-badge" id="reader-mode-badge">
+          <span id="reader-mode-badge-text">📖 وضع القراءة — نص متصل (صفحة مصحف مطبوعة)</span>
+          <button class="btn small primary hidden" id="reader-back-to-read">↩ وضع القراءة</button>
+        </div>
+        <div class="btnrow" style="margin-bottom:12px">
+          <button class="btn small" id="reader-options-toggle" aria-expanded="false">⚙ خيارات القارئ</button>
+        </div>
         <div class="ayah-bar hidden" id="reader-ayah-bar">
           <div class="ab-head"><span class="grow" data-abar-title>الآية</span><button class="ab-close" data-abar="close" aria-label="إغلاق أزرار الآية">✕</button></div>
           <div class="ab-btns">
@@ -384,6 +393,7 @@
           </div>
           <div class="ab-tafsir hidden" data-abar-tafsir></div>
         </div>
+        <div id="reader-options" class="hidden">
         <div class="card" id="surah-info-card"></div>
         <div class="card">
           <div class="seg" id="reader-mode-seg">
@@ -416,6 +426,7 @@
             <span class="muted small" id="sleep-label"></span>
           </div>
           <p class="muted small">دوس على أي آية تظهر لك أزرارها: استماع، تكرار للحفظ، مشاركة كصورة، حفظ في العلامات، والتفسير الميسّر.</p>
+        </div>
         </div>
         <div id="reader-body"><p class="muted center">جارٍ تحميل السورة…</p></div>
         <div class="btnrow" style="margin:14px 0">
@@ -1101,7 +1112,8 @@
     function juzName(j){ return 'الجزء '+(JUZ_NAMES[j-1]||toAr(j)); }
     function surahBandHTML(num){
       const m=QD.meta[num-1]; if(!m) return '';
-      return '<div class="surah-head"><div class="sh-medal"><span>آياتها</span><b>'+toAr(m[3])+'</b></div><div class="sname quran-font">'+esc(m[0])+'</div><div class="sh-medal"><span>رقمها</span><b>'+toAr(num)+'</b></div><div class="sh-sub muted small">'+(m[2]==='Meccan'?'مكية':'مدنية')+' — ترتيب النزول '+toAr(REV_ORDER[num])+'</div></div>';
+      const jz=(QD.surahs[num-1]&&QD.surahs[num-1][0])?QD.surahs[num-1][0][2]:null;
+      return '<div class="surah-head"><div class="sh-medal"><span>آياتها</span><b>'+toAr(m[3])+'</b></div><div class="sname quran-font">'+esc(m[0])+'</div><div class="sh-medal"><span>رقمها</span><b>'+toAr(num)+'</b></div><div class="sh-sub muted small">'+(m[2]==='Meccan'?'مكية':'مدنية')+' — ترتيب النزول '+toAr(REV_ORDER[num])+(jz?' — '+juzName(jz):'')+'</div></div>';
     }
     function fayahHTML(a, surahNum, surahName, barId, txt, isHTML){
       return '<span class="fayah" id="ayah-'+surahNum+'-'+a.numberInSurah+'" data-global="'+a.number+'" data-nis="'+a.numberInSurah+'" data-surah="'+surahNum+'" data-sname="'+esc(surahName)+'" data-bar="'+barId+'"><span class="ftext">'+(isHTML?txt:esc(txt))+'</span>'+(a.sajda?'<span class="sajda-mark"> ۩</span>':'')+' <span class="anum">'+toAr(a.numberInSurah)+'</span></span>';
@@ -1160,6 +1172,31 @@
         if(ayahToScroll){ const el=document.getElementById('ayah-'+ayahToScroll)||document.getElementById('ayah-'+num+'-'+ayahToScroll); if(el) setTimeout(()=>{ el.scrollIntoView({block:'center'}); if(el.classList.contains('fayah')) selectFayah(el); },80); }
       }catch(e){ body.innerHTML='<p class="muted center">حدثت مشكلة في عرض السورة — حاول مرة تانية.</p>'; }
     }
+    /* ----- شارة وضع العرض أعلى القارئ: متصل (صفحة مطبوعة) أم آية في سطر ----- */
+    function setReaderBadge(forceRead){
+      const txt=$('#reader-mode-badge-text'), back=$('#reader-back-to-read'); if(!txt||!back) return;
+      const isRead=!!forceRead||(readerMode==='read'&&!showTrans);
+      let label;
+      if(isRead) label='📖 وضع القراءة — نص متصل (صفحة مصحف مطبوعة)';
+      else if(readerMode==='tajweed') label='🎨 وضع التجويد — نص متصل ملوّن';
+      else if(readerMode==='memorize') label='🧠 وضع الحفظ — كل آية في سطر';
+      else if(readerMode==='test') label='📝 وضع اختبار الحفظ — كل آية في سطر';
+      else label='🌐 وضع الترجمة — كل آية في سطر';
+      txt.textContent=label;
+      back.classList.toggle('hidden',isRead);
+    }
+    $('#reader-back-to-read').addEventListener('click',()=>{
+      readerMode='read'; showTrans=false;
+      $$('#reader-mode-seg button').forEach(x=>x.classList.toggle('active',x.dataset.rmode==='read'));
+      if(curSurah) openSurah(curSurah); else setReaderBadge(true);
+    });
+    $('#reader-options-toggle').addEventListener('click',()=>{
+      const o=$('#reader-options'); if(!o) return;
+      const nowHidden=o.classList.toggle('hidden');
+      const b=$('#reader-options-toggle');
+      b.textContent=nowHidden?'⚙ خيارات القارئ':'✕ إخفاء الخيارات';
+      b.setAttribute('aria-expanded',String(!nowHidden));
+    });
     function ayahDisplayText(a){
       let t=cleanAyahText(a.text, curSurah, a.numberInSurah-1);
       if(noTashkeel) t=stripTashkeel(t);
@@ -1168,14 +1205,15 @@
     function renderReader(surah, trans){
       const body=$('#reader-body'); body.innerHTML='';
       const head=document.createElement('div'); head.className='surah-head';
-      head.innerHTML='<div class="sh-medal"><span>آياتها</span><b>'+toAr(surah.numberOfAyahs)+'</b></div><div class="sname quran-font">'+esc(surah.name)+'</div><div class="sh-medal"><span>رقمها</span><b>'+toAr(curSurah)+'</b></div><div class="sh-sub muted small">'+(surah.revelationType==='Meccan'?'مكية':'مدنية')+' — ترتيب النزول '+toAr(REV_ORDER[curSurah])+'</div>';
+      head.innerHTML='<div class="sh-medal"><span>آياتها</span><b>'+toAr(surah.numberOfAyahs)+'</b></div><div class="sname quran-font">'+esc(surah.name)+'</div><div class="sh-medal"><span>رقمها</span><b>'+toAr(curSurah)+'</b></div><div class="sh-sub muted small">'+(surah.revelationType==='Meccan'?'مكية':'مدنية')+' — ترتيب النزول '+toAr(REV_ORDER[curSurah])+' — '+juzName(surah.ayahs[0].juz)+'</div>';
       const flow=(readerMode==='read'&&!trans);
+      setReaderBadge(flow);
       if(flow){
-        const jz=document.createElement('div'); jz.className='mushaf-juz';
-        jz.innerHTML='<span class="chip">📖 '+juzName(surah.ayahs[0].juz)+'</span><span class="chip">تبدأ من صفحة '+toAr(surah.ayahs[0].page)+'</span>';
-        body.appendChild(jz);
         const page=document.createElement('div'); page.className='page-ayahs'; body.appendChild(page);
         page.appendChild(head);
+        const jz=document.createElement('div'); jz.className='mushaf-juz';
+        jz.innerHTML='<span class="chip">تبدأ من صفحة '+toAr(surah.ayahs[0].page)+'</span>';
+        page.appendChild(jz);
         if(curSurah!==1&&curSurah!==9){ const b=document.createElement('div'); b.className='bismillah quran-font'; b.textContent='بِسْمِ ٱللَّهِ ٱلرَّحْمَٰنِ ٱلرَّحِيمِ'; page.appendChild(b); }
         const p=document.createElement('div'); p.className='ptext quran-font';
         p.innerHTML=surah.ayahs.map(a=>fayahHTML(a,curSurah,surah.name.replace(/^سُورَةُ /,''),'reader-ayah-bar',ayahDisplayText(a))).join(' ');
@@ -1263,6 +1301,7 @@
         const sName=(QD.meta[curSurah-1]||[])[0]||'';
         p.innerHTML=data.data.ayahs.map(a=>fayahHTML({number:a.number,numberInSurah:a.numberInSurah,sajda:false},curSurah,sName.replace(/^سُورَةُ /,''),'reader-ayah-bar',parseTajweed(a.text),true)).join(' ');
         page.appendChild(p);
+        setReaderBadge(false);
       }catch(e){ body.innerHTML='<p class="muted center">تعذّر تحميل مصحف التجويد.</p>'; }
     }
     const TJ_COLORS={q:'#c0392b',m:'#c0392b',h:'#888',l:'#888',n:'#2471a3',w:'#2471a3',d:'#7d3c98',g:'#7d3c98',i:'#2471a3',a:'#c0392b',u:'#c0392b',o:'#c0392b',e:'#c0392b',s:'#1c7c4d',b:'#1c7c4d',f:'#2471a3',p:'#c0392b',r:'#1c7c4d',t:'#1c7c4d',v:'#2471a3'};
@@ -1287,7 +1326,8 @@
     }
     $('#toggle-tashkeel').addEventListener('click',()=>{ noTashkeel=!noTashkeel; $('#toggle-tashkeel').textContent=noTashkeel?'بالتشكيل':'بدون تشكيل'; if(curSurah&&readerMode!=='tajweed') openSurah(curSurah); });
     $('#toggle-translation').addEventListener('click',()=>{ showTrans=!showTrans; if(curSurah) openSurah(curSurah); });
-    $('#btn-night-read').addEventListener('click',()=>{ const cur=document.documentElement.dataset.theme; setTheme(cur==='dark'?'light':'dark'); });
+    function syncNightReadBtn(){ const b=$('#btn-night-read'); if(b) b.textContent=effectiveTheme()==='dark'?'☀️ نهاري':'🌙 ليلي'; }
+    $('#btn-night-read').addEventListener('click',()=>{ const next=effectiveTheme()==='dark'?'light':'dark'; setTheme(next); syncNightReadBtn(); toast(next==='dark'?'الوضع الليلي 🌙':'الوضع النهاري ☀️'); });
     function setQuranFont(v){ S.quranFont=Math.min(2.6,Math.max(1.1,v)); document.documentElement.style.setProperty('--quran-size',S.quranFont+'rem'); saveSettings(); }
     $('#font-plus').addEventListener('click',()=>setQuranFont(S.quranFont+0.15));
     $('#font-minus').addEventListener('click',()=>setQuranFont(S.quranFont-0.15));
@@ -1391,6 +1431,7 @@
           }
           p.insertAdjacentHTML('beforeend',fayahHTML(a,a.surah.number,a.surah.name.replace(/^سُورَةُ /,''),'reader-ayah-bar',cleanAyahText(a.text,a.surah.number,a.numberInSurah-1))+' ');
         }
+        setReaderBadge(true);
         const jsel2=$('#reader-juz-select'); if(jsel2) jsel2.value=String(juz);
         const ssel2=$('#reader-surah-select'); if(ssel2&&jAyahs[0]) ssel2.value=String(jAyahs[0].surah.number);
       }catch(e){ body.innerHTML='<p class="muted center">تعذّر تحميل الجزء.</p>'; }
@@ -2074,7 +2115,7 @@
     function syncThemeToggle(){ const b=$('#theme-toggle'); if(b) b.textContent=effectiveTheme()==='dark'?'☀️':'🌙'; }
     function setTheme(v){ S.theme=v; saveSettings();
       if(v==='auto') document.documentElement.removeAttribute('data-theme'); else document.documentElement.dataset.theme=v;
-      $$('#theme-seg button').forEach(b=>b.classList.toggle('active',b.dataset.themeVal===v)); syncThemeToggle(); }
+      $$('#theme-seg button').forEach(b=>b.classList.toggle('active',b.dataset.themeVal===v)); syncThemeToggle(); syncNightReadBtn(); }
     $('#theme-toggle').addEventListener('click',()=>{ const next=effectiveTheme()==='dark'?'light':'dark'; setTheme(next); toast(next==='dark'?'الوضع الليلي 🌙':'الوضع النهاري ☀️'); });
     function renderSettings(){
       const cs=$('#set-city'); cs.innerHTML=CITIES.map((c,i)=>'<option value="'+i+'">'+c.name+'</option>').join('')+(S.coords?'<option value="-1">موقعي الحالي (GPS)</option>':'');
