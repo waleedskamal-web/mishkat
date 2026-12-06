@@ -1,5 +1,5 @@
 /* مشكاة — عامل الخدمة: تخزين مؤقت والعمل دون اتصال */
-const CACHE = "mshk-v3";
+const CACHE = "mshk-v4";
 const CORE = [
   "./index.html",
   "./manifest.webmanifest",
