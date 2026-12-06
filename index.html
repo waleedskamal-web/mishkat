@@ -228,6 +228,10 @@
       .verse-card .vref{color:#d9c98d;font-size:.9rem;margin-top:6px}
       .verse-card .vtrans{color:#b9cec0;font-size:.92rem;direction:ltr;text-align:left;margin-top:8px}
       .alert-card{border:1.5px solid var(--gold-bright);background:var(--gold-soft);border-radius:16px;padding:9px 13px;margin-bottom:10px;color:var(--ink)}
+      .zlive{border:1.5px solid var(--gold-bright);background:var(--gold-soft);border-radius:14px;padding:10px 13px;margin-top:10px;display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;color:var(--ink)}
+      .zlive .zlive-main{font-size:1.02rem;flex:1 1 190px}
+      .zlive .zlive-main b{font-size:1.18rem}
+      .zlive .zlive-meta{flex:1 1 100%;order:3}
       .streak-badge{display:inline-flex;align-items:center;gap:5px;background:var(--gold-soft);border:1px solid var(--gold-bright);color:var(--ink);border-radius:999px;padding:4px 12px;font-weight:800;font-size:.9rem}
       .seg{display:flex;background:var(--surface2);border:1px solid var(--line);border-radius:12px;padding:3px;gap:3px;flex-wrap:wrap}
       .seg button{flex:1;border:none;background:transparent;border-radius:9px;padding:8px 6px;font-weight:700;font-size:.92rem;color:var(--ink-soft);min-height:40px}
@@ -2041,10 +2045,74 @@
         '<label class="flabel">'+L('النصاب يُحسب بسعر أي معدن وعيار؟','Calculate the nisab using which metal and karat?')+'</label><select id="z-metal">'+
         '<option value="g24">'+L('ذهب عيار ٢٤ (النصاب ٨٥ جراماً)','24k gold (nisab 85 grams)')+'</option><option value="g21">'+L('ذهب عيار ٢١ (النصاب ٩٧٫١٤ جراماً)','21k gold (nisab 97.14 grams)')+'</option><option value="g18">'+L('ذهب عيار ١٨ (النصاب ١١٣٫٣٣ جراماً)','18k gold (nisab 113.33 grams)')+'</option><option value="silver">'+L('فضة (النصاب ٥٩٥ جراماً)','Silver (nisab 595 grams)')+'</option></select>'+
         '<label class="flabel">'+L('سعر جرام المعدن المختار اليوم (بالجنيه أو عملتك)','Today’s price per gram of the chosen metal (in pounds or your currency)')+'</label><input type="text" inputmode="decimal" id="z-gold" placeholder="'+L('مثال: ٤٥٠٠','Example: 4500')+'" />'+
+        '<div class="zlive"><div class="zlive-main"><span id="z-live-label"></span> <b id="z-live-price">—</b></div><button type="button" class="btn small" id="z-refresh">⟳ '+L('حدّث السعر','Refresh price')+'</button><div class="muted small zlive-meta" id="z-live-meta"></div></div>'+
+        '<p class="muted small" style="margin-top:8px">'+L('ملاحظة: السعر اللحظي المعروض محسوب من السعر العالمي للذهب + سعر الدولار. سعر محلات الصاغة في مصر أعلى منه عادةً بحوالي ١٥٠ جنيه للجرام تقريباً (والفرق يتغير حسب السوق) — لو عايز تحسب بسعر المحل بالظبط، زوّد حوالي ١٥٠ جنيه على سعر الجرام، أو اكتب سعر المحل يدوياً في خانة السعر.','Note: the live price shown is calculated from the global gold price + the dollar rate. Gold shops in Egypt usually charge about 150 EGP more per gram (the difference varies with the market) — to calculate with the exact shop price, add about 150 EGP to the gram price, or type the shop price manually in the price field.')+'</p>'+
         '<label class="flabel">'+L('كل فلوسك ومدخراتك (نقداً وبنوكاً وذهباً بقيمته)','All your money and savings (cash, bank, and gold at its value)')+'</label><input type="text" inputmode="decimal" id="z-money" placeholder="'+L('المبلغ الكلي','Total amount')+'" />'+
         '<div class="btnrow" style="margin-top:12px"><button class="btn primary" id="z-calc">'+L('احسب الزكاة','Calculate Zakat')+'</button></div>'+
         '<div id="z-result" style="margin-top:12px"></div>'+
         '<p class="muted small">'+L('الزكاة ٢٫٥٪ إذا بلغ المال النصاب وحال عليه الحول الهجري. نصاب الذهب الخالص ٨٥ جراماً، وما عاداه بحسب العيار، ونصاب الفضة ٥٩٥ جراماً. دي حاسبة تقريبية — راجع أهل العلم لحالتك الخاصة.','Zakat is 2.5% once your wealth reaches the nisab and a full Hijri year has passed. The nisab of pure gold is 85 grams (other karats accordingly), and of silver 595 grams. This is an approximate calculator — consult scholars for your specific case.')+'</p></div>';
+      /* --- السعر اللحظي: جلب السعر العالمي + سعر الدولار وتعبئة خانة الجرام تلقائياً --- */
+      const zGoldInp=$('#z-gold'), zMetalSel=$('#z-metal'), zLiveLabel=$('#z-live-label'), zLivePrice=$('#z-live-price'), zLiveMeta=$('#z-live-meta'), zRefreshBtn=$('#z-refresh');
+      let zManual=false, zFetchToken=0, zLiveCache=null;
+      const zFmtPrice=n=>toAr((Math.round(n*100)/100).toLocaleString('en',{maximumFractionDigits:2}));
+      function zFetchJSON(url){
+        return new Promise((resolve,reject)=>{
+          let ctrl=null; try{ ctrl=new AbortController(); }catch(e){}
+          const timer=setTimeout(()=>{ try{ if(ctrl) ctrl.abort(); }catch(e){} reject(new Error('timeout')); },9000);
+          fetch(url, ctrl? {signal:ctrl.signal} : undefined).then(r=>{ if(!r.ok) throw new Error('http '+r.status); return r.json(); }).then(j=>{ clearTimeout(timer); resolve(j); }).catch(err=>{ clearTimeout(timer); reject(err); });
+        });
+      }
+      async function zUsdEgp(){
+        try{ const j=await zFetchJSON('https://cdn.jsdelivr.net/npm/@fawazahmed0/currency-api@latest/v1/currencies/usd.json'); const v=j&&j.usd? parseFloat(j.usd.egp):NaN; if(v>0) return v; throw new Error('fx'); }
+        catch(e){ const j=await zFetchJSON('https://open.er-api.com/v6/latest/USD'); const v=j&&j.rates? parseFloat(j.rates.EGP):NaN; if(v>0) return v; throw new Error('fx'); }
+      }
+      async function zMetalUsd(sym){
+        const j=await zFetchJSON('https://api.gold-api.com/price/'+sym);
+        const v=j? parseFloat(j.price):NaN; if(v>0) return v; throw new Error('metal');
+      }
+      function zGramPrice(key,d){
+        if(key==='silver') return (d.xag/31.1035)*d.fx;
+        const g24=(d.xau/31.1035)*d.fx;
+        return key==='g21'? g24*21/24 : key==='g18'? g24*18/24 : g24;
+      }
+      function zSetLiveLabel(){
+        const sel=ZAKAT_NISAB[zMetalSel.value]||ZAKAT_NISAB.g24;
+        zLiveLabel.textContent=L('السعر اللحظي لجرام ','Live price per gram of ')+(isEn()? sel.labelEn : sel.label)+':';
+      }
+      function zRenderLive(){
+        zSetLiveLabel();
+        if(!zLiveCache) return;
+        const p=zGramPrice(zMetalSel.value,zLiveCache);
+        zLivePrice.textContent=zFmtPrice(p)+' '+L('جنيه','EGP');
+        const t=new Date(zLiveCache.time).toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'});
+        zLiveMeta.textContent=L('السعر اللحظي: ','Live price: ')+zFmtPrice(p)+L(' جنيه للجرام — محدّث الساعة ',' EGP per gram — updated at ')+toAr(t)+L(' (من السعر العالمي + سعر الدولار)',' (from the global price + the dollar rate)');
+      }
+      async function zFetchLive(){
+        const my=++zFetchToken;
+        zSetLiveLabel();
+        zLiveMeta.textContent=L('جارٍ جلب السعر اللحظي…','Fetching the live price…');
+        zRefreshBtn.disabled=true;
+        try{
+          const rs=await Promise.all([zMetalUsd('XAU').catch(()=>null), zMetalUsd('XAG').catch(()=>null), zUsdEgp().catch(()=>null)]);
+          if(my!==zFetchToken) return;
+          const key=zMetalSel.value;
+          const needMetal= key==='silver'? rs[1] : rs[0];
+          if(!needMetal||!rs[2]) throw new Error('fetch');
+          zLiveCache={xau: rs[0]||(zLiveCache? zLiveCache.xau:null), xag: rs[1]||(zLiveCache? zLiveCache.xag:null), fx: rs[2], time: Date.now()};
+          zRenderLive();
+          if(!zManual){ const p=zGramPrice(key,zLiveCache); if(p>0) zGoldInp.value=String(Math.round(p*100)/100); }
+        }catch(e){
+          if(my!==zFetchToken) return;
+          if(zLiveCache){ zRenderLive(); zLiveMeta.textContent=L('تعذّر تحديث السعر الآن — ده آخر سعر لحظي وصلنا، وتقدر تعدّل سعر الجرام يدوياً في أي وقت.','Couldn’t refresh the price just now — showing the last live price we received; you can edit the gram price manually anytime.'); }
+          else { zLivePrice.textContent='—'; zLiveMeta.textContent=L('تعذّر جلب السعر اللحظي الآن — اكتب سعر الجرام يدوياً في الخانة اللي فوقه زي ما كنت بتعمل.','Couldn’t fetch the live price right now — type the gram price manually in the field above, as before.'); }
+        }
+        if(my===zFetchToken) zRefreshBtn.disabled=false;
+      }
+      zGoldInp.addEventListener('input',()=>{ zManual=true; });
+      zMetalSel.addEventListener('change',()=>{ zManual=false; zFetchLive(); });
+      zRefreshBtn.addEventListener('click',()=>{ zManual=false; zFetchLive(); });
+      zSetLiveLabel();
+      zFetchLive();
       $('#z-calc').addEventListener('click',()=>{
         const price=parseNum($('#z-gold').value), money=parseNum($('#z-money').value);
         const res=$('#z-result');
