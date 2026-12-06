@@ -2044,17 +2044,41 @@
       body.innerHTML='<div class="card"><h3>'+L('حاسبة زكاة المال','Zakat Calculator')+'</h3>'+
         '<label class="flabel">'+L('النصاب يُحسب بسعر أي معدن وعيار؟','Calculate the nisab using which metal and karat?')+'</label><select id="z-metal">'+
         '<option value="g24">'+L('ذهب عيار ٢٤ (النصاب ٨٥ جراماً)','24k gold (nisab 85 grams)')+'</option><option value="g21">'+L('ذهب عيار ٢١ (النصاب ٩٧٫١٤ جراماً)','21k gold (nisab 97.14 grams)')+'</option><option value="g18">'+L('ذهب عيار ١٨ (النصاب ١١٣٫٣٣ جراماً)','18k gold (nisab 113.33 grams)')+'</option><option value="silver">'+L('فضة (النصاب ٥٩٥ جراماً)','Silver (nisab 595 grams)')+'</option></select>'+
-        '<label class="flabel">'+L('سعر جرام المعدن المختار اليوم (بالجنيه أو عملتك)','Today’s price per gram of the chosen metal (in pounds or your currency)')+'</label><input type="text" inputmode="decimal" id="z-gold" placeholder="'+L('مثال: ٤٥٠٠','Example: 4500')+'" />'+
+        '<label class="flabel">'+L('الوزن (وزن الذهب بالجرام)','Weight (your gold in grams)')+'</label><input type="text" inputmode="decimal" id="z-weight" placeholder="'+L('مثال: ١٠','Example: 10')+'" />'+
+        '<label class="flabel">'+L('السعر اللحظي (جنيه/جرام)','Live price (EGP per gram)')+'</label><input type="text" inputmode="decimal" id="z-gold" placeholder="'+L('مثال: ٤٥٠٠','Example: 4500')+'" />'+
         '<div class="zlive"><div class="zlive-main"><span id="z-live-label"></span> <b id="z-live-price">—</b></div><button type="button" class="btn small" id="z-refresh">⟳ '+L('حدّث السعر','Refresh price')+'</button><div class="muted small zlive-meta" id="z-live-meta"></div></div>'+
-        '<p class="muted small" style="margin-top:8px">'+L('ملاحظة: السعر اللحظي المعروض محسوب من السعر العالمي للذهب + سعر الدولار. سعر محلات الصاغة في مصر أعلى منه عادةً بحوالي ١٥٠ جنيه للجرام تقريباً (والفرق يتغير حسب السوق) — لو عايز تحسب بسعر المحل بالظبط، زوّد حوالي ١٥٠ جنيه على سعر الجرام، أو اكتب سعر المحل يدوياً في خانة السعر.','Note: the live price shown is calculated from the global gold price + the dollar rate. Gold shops in Egypt usually charge about 150 EGP more per gram (the difference varies with the market) — to calculate with the exact shop price, add about 150 EGP to the gram price, or type the shop price manually in the price field.')+'</p>'+
-        '<label class="flabel">'+L('كل فلوسك ومدخراتك (نقداً وبنوكاً وذهباً بقيمته)','All your money and savings (cash, bank, and gold at its value)')+'</label><input type="text" inputmode="decimal" id="z-money" placeholder="'+L('المبلغ الكلي','Total amount')+'" />'+
+        '<p class="muted small" style="margin-top:8px">'+L('السعر اللحظي محسوب من السعر العالمي + سعر الدولار؛ والإجمالي يضيف مصنعية ١٥٠ جنيه/جرام افتراضياً — غيّرها حسب محلّك.','The live price is calculated from the global price + the dollar rate; the total adds workmanship of 150 EGP per gram by default — change it to match your shop.')+'</p>'+
+        '<label class="flabel">'+L('العمولة / مصنعية الذهب (سعر المصنعية للجرام الواحد — بالجنيه)','Workmanship / gold fee (fee per gram — EGP)')+'</label><input type="text" inputmode="decimal" id="z-fee-rate" value="150" />'+
+        '<p class="muted" style="margin:6px 0 0">'+L('إجمالي العمولة / المصنعية = ','Total workmanship / fee = ')+'<b id="z-fee-total">٠</b> '+L('جنيه','EGP')+' <span class="small" id="z-fee-formula"></span></p>'+
+        '<div class="zlive"><div class="zlive-main">'+L('الإجمالي الكلي للذهب: ','Total gold value: ')+'<b id="z-gold-total">٠</b> '+L('جنيه','EGP')+'</div><div class="muted small zlive-meta" id="z-gold-total-meta"></div></div>'+
+        '<label class="flabel">'+L('فلوسك نقداً وفي البنوك (بالجنيه) — اختياري','Your money in cash and banks (EGP) — optional')+'</label><input type="text" inputmode="decimal" id="z-money" placeholder="٠" />'+
+        '<div class="zlive"><div class="zlive-main">'+L('الإجمالي العام: ','Grand total: ')+'<b id="z-grand-total">٠</b> '+L('جنيه','EGP')+'</div><div class="muted small zlive-meta" id="z-grand-meta"></div></div>'+
         '<div class="btnrow" style="margin-top:12px"><button class="btn primary" id="z-calc">'+L('احسب الزكاة','Calculate Zakat')+'</button></div>'+
         '<div id="z-result" style="margin-top:12px"></div>'+
         '<p class="muted small">'+L('الزكاة ٢٫٥٪ إذا بلغ المال النصاب وحال عليه الحول الهجري. نصاب الذهب الخالص ٨٥ جراماً، وما عاداه بحسب العيار، ونصاب الفضة ٥٩٥ جراماً. دي حاسبة تقريبية — راجع أهل العلم لحالتك الخاصة.','Zakat is 2.5% once your wealth reaches the nisab and a full Hijri year has passed. The nisab of pure gold is 85 grams (other karats accordingly), and of silver 595 grams. This is an approximate calculator — consult scholars for your specific case.')+'</p></div>';
-      /* --- السعر اللحظي: جلب السعر العالمي + سعر الدولار وتعبئة خانة الجرام تلقائياً --- */
+      /* --- عناصر الحاسبة --- */
       const zGoldInp=$('#z-gold'), zMetalSel=$('#z-metal'), zLiveLabel=$('#z-live-label'), zLivePrice=$('#z-live-price'), zLiveMeta=$('#z-live-meta'), zRefreshBtn=$('#z-refresh');
+      const zWeightInp=$('#z-weight'), zFeeRateInp=$('#z-fee-rate'), zMoneyInp=$('#z-money'), zFeeTotalEl=$('#z-fee-total'), zFeeFormulaEl=$('#z-fee-formula'), zGoldTotalEl=$('#z-gold-total'), zGoldTotalMetaEl=$('#z-gold-total-meta'), zGrandTotalEl=$('#z-grand-total'), zGrandMetaEl=$('#z-grand-meta');
       let zManual=false, zFetchToken=0, zLiveCache=null;
       const zFmtPrice=n=>toAr((Math.round(n*100)/100).toLocaleString('en',{maximumFractionDigits:2}));
+      const zFmtN=n=>toAr(Math.round(n).toLocaleString('en'));
+      /* --- الإجماليات: المصنعية = سعر الجرام × الوزن، وإجمالي الذهب = (الوزن × السعر اللحظي) + المصنعية، والإجمالي العام = إجمالي الذهب + النقد والبنوك --- */
+      function zNumbers(){
+        const w=parseNum(zWeightInp.value), p=parseNum(zGoldInp.value), fr=parseNum(zFeeRateInp.value), cash=parseNum(zMoneyInp.value);
+        return { w:(isFinite(w)&&w>0)? w:0, p:(isFinite(p)&&p>0)? p:0, fr:(isFinite(fr)&&fr>=0)? fr:0, cash:(isFinite(cash)&&cash>0)? cash:0 };
+      }
+      function zUpdateTotals(){
+        const n=zNumbers();
+        const fee=n.fr*n.w, gold=n.w*n.p+fee, grand=gold+n.cash;
+        zFeeTotalEl.textContent=zFmtN(fee);
+        zFeeFormulaEl.textContent= n.w>0? ('('+zFmtPrice(n.fr)+' × '+zFmtN(n.w)+' '+L('جرام','g')+')') : '';
+        zGoldTotalEl.textContent=zFmtN(gold);
+        zGoldTotalMetaEl.textContent= (n.w>0&&n.p>0)? ('('+zFmtN(n.w)+' '+L('جرام × ','g × ')+zFmtPrice(n.p)+L(' جنيه) + مصنعية ',' EGP) + workmanship ')+zFmtN(fee)+L(' جنيه',' EGP')) : '';
+        zGrandTotalEl.textContent=zFmtN(grand);
+        zGrandMetaEl.textContent= L('ذهب ','Gold ')+zFmtN(gold)+L(' + نقد وبنوك ',' + cash & banks ')+zFmtN(n.cash);
+        return {w:n.w,p:n.p,fr:n.fr,cash:n.cash,fee:fee,gold:gold,grand:grand};
+      }
+      /* --- السعر اللحظي: جلب السعر العالمي + سعر الدولار وتعبئة خانة الجرام تلقائياً --- */
       function zFetchJSON(url){
         return new Promise((resolve,reject)=>{
           let ctrl=null; try{ ctrl=new AbortController(); }catch(e){}
@@ -2101,6 +2125,7 @@
           zLiveCache={xau: rs[0]||(zLiveCache? zLiveCache.xau:null), xag: rs[1]||(zLiveCache? zLiveCache.xag:null), fx: rs[2], time: Date.now()};
           zRenderLive();
           if(!zManual){ const p=zGramPrice(key,zLiveCache); if(p>0) zGoldInp.value=String(Math.round(p*100)/100); }
+          zUpdateTotals();
         }catch(e){
           if(my!==zFetchToken) return;
           if(zLiveCache){ zRenderLive(); zLiveMeta.textContent=L('تعذّر تحديث السعر الآن — ده آخر سعر لحظي وصلنا، وتقدر تعدّل سعر الجرام يدوياً في أي وقت.','Couldn’t refresh the price just now — showing the last live price we received; you can edit the gram price manually anytime.'); }
@@ -2108,21 +2133,26 @@
         }
         if(my===zFetchToken) zRefreshBtn.disabled=false;
       }
-      zGoldInp.addEventListener('input',()=>{ zManual=true; });
-      zMetalSel.addEventListener('change',()=>{ zManual=false; zFetchLive(); });
+      zGoldInp.addEventListener('input',()=>{ zManual=true; zUpdateTotals(); });
+      zWeightInp.addEventListener('input',()=>zUpdateTotals());
+      zFeeRateInp.addEventListener('input',()=>zUpdateTotals());
+      zMoneyInp.addEventListener('input',()=>zUpdateTotals());
+      zMetalSel.addEventListener('change',()=>{ zManual=false; zFeeRateInp.value= zMetalSel.value==='silver'? '0':'150'; zUpdateTotals(); zFetchLive(); });
       zRefreshBtn.addEventListener('click',()=>{ zManual=false; zFetchLive(); });
       zSetLiveLabel();
+      zUpdateTotals();
       zFetchLive();
       $('#z-calc').addEventListener('click',()=>{
-        const price=parseNum($('#z-gold').value), money=parseNum($('#z-money').value);
         const res=$('#z-result');
-        if(!price||!money||price<=0||money<=0){ res.innerHTML='<div class="alert-card">'+L('⚠️ اكتب سعر الجرام والمبلغ الكلي الأول (أرقام فقط)، وبعدين دوس «احسب الزكاة».','⚠️ Enter the gram price and the total amount first (numbers only), then tap “Calculate Zakat”.')+'</div>'; return; }
-        const sel=ZAKAT_NISAB[$('#z-metal').value]||ZAKAT_NISAB.g24;
-        const nisab=sel.grams*price;
-        const fmtN=n=>toAr(Math.round(n).toLocaleString('en'));
+        const t=zUpdateTotals();
+        if(!t.p||t.p<=0){ res.innerHTML='<div class="alert-card">'+L('⚠️ اكتب سعر الجرام الأول (أرقام فقط) — أو دوس «⟳ حدّث السعر» — عشان نقدر نحسب النصاب، وبعدين دوس «احسب الزكاة».','⚠️ Enter the gram price first (numbers only) — or tap “⟳ Refresh price” — so we can calculate the nisab, then tap “Calculate Zakat”.')+'</div>'; return; }
+        if(t.grand<=0){ res.innerHTML='<div class="alert-card">'+L('⚠️ اكتب الوزن وسعر الجرام، أو مبلغ فلوسك نقداً وفي البنوك، الأول (أرقام فقط)، وبعدين دوس «احسب الزكاة».','⚠️ Enter the weight and gram price, or your cash and bank amount, first (numbers only), then tap “Calculate Zakat”.')+'</div>'; return; }
+        const sel=ZAKAT_NISAB[zMetalSel.value]||ZAKAT_NISAB.g24;
+        const nisab=sel.grams*t.p;
         const selLabel=isEn()? sel.labelEn : sel.label;
-        if(money<nisab) res.innerHTML='<div class="alert-card">'+(isEn()? ('Your amount has not reached the nisab yet.<br>Nisab in '+selLabel+' = <b>'+fmtN(nisab)+'</b> ('+sel.grams+' grams × '+price+').<br>Your wealth is '+fmtN(money)+' — it needs '+fmtN(nisab-money)+' more to reach the nisab.') : ('المبلغ لم يبلغ النصاب بعد.<br>النصاب بـ'+sel.label+' = <b>'+fmtN(nisab)+'</b> ('+toAr(sel.grams)+' جرام × '+toAr(price)+').<br>مالك '+fmtN(money)+' — فاضل له '+fmtN(nisab-money)+' ويبلغ النصاب.'))+'</div>';
-        else res.innerHTML='<div class="alert-card">'+(isEn()? ('✅ Your wealth has reached the nisab.<br>Nisab in '+selLabel+' = <b>'+fmtN(nisab)+'</b> ('+sel.grams+' grams × '+price+').<br>Your zakat = <b style="font-size:1.3rem">'+fmtN(money*0.025)+'</b> (2.5% of '+fmtN(money)+').') : ('✅ مالك بلغ النصاب.<br>النصاب بـ'+sel.label+' = <b>'+fmtN(nisab)+'</b> ('+toAr(sel.grams)+' جرام × '+toAr(price)+').<br>زكاة مالك = <b style="font-size:1.3rem">'+fmtN(money*0.025)+'</b> (٢٫٥٪ من '+fmtN(money)+').'))+'</div>';
+        const breakdown= isEn()? ('Total gold = <b>'+zFmtN(t.gold)+'</b> EGP<br>Cash & banks = <b>'+zFmtN(t.cash)+'</b> EGP<br>Grand total = <b>'+zFmtN(t.grand)+'</b> EGP<br>Nisab in '+selLabel+' = <b>'+zFmtN(nisab)+'</b> EGP ('+sel.grams+' grams × '+t.p+' EGP).<br>') : ('إجمالي الذهب = <b>'+zFmtN(t.gold)+'</b> جنيه<br>النقد والبنوك = <b>'+zFmtN(t.cash)+'</b> جنيه<br>الإجمالي العام = <b>'+zFmtN(t.grand)+'</b> جنيه<br>النصاب بـ'+sel.label+' = <b>'+zFmtN(nisab)+'</b> جنيه ('+toAr(sel.grams)+' جرام × '+zFmtPrice(t.p)+' جنيه).<br>');
+        if(t.grand<nisab) res.innerHTML='<div class="alert-card">'+breakdown+(isEn()? ('Your grand total has not reached the nisab yet — it needs <b>'+zFmtN(nisab-t.grand)+'</b> EGP more.') : ('الإجمالي العام لم يبلغ النصاب بعد — فاضل له <b>'+zFmtN(nisab-t.grand)+'</b> جنيه ويبلغ النصاب.'))+'</div>';
+        else res.innerHTML='<div class="alert-card">'+breakdown+(isEn()? ('✅ Your wealth has reached the nisab.<br>Your zakat = <b style="font-size:1.3rem">'+zFmtN(t.grand*0.025)+'</b> EGP (2.5% of the grand total '+zFmtN(t.grand)+' EGP).') : ('✅ مالك بلغ النصاب.<br>زكاة مالك = <b style="font-size:1.3rem">'+zFmtN(t.grand*0.025)+'</b> جنيه (٢٫٥٪ من الإجمالي العام '+zFmtN(t.grand)+' جنيه).'))+'</div>';
       });
     }
     /* ----- إمساكية وجدول الشهر ----- */
