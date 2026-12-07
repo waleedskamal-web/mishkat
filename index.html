@@ -919,7 +919,7 @@
       player.audio.src=url; player.title=title||''; player.sub=sub||''; player.onEnded=onEnded||null;
       $('#ab-title').textContent=player.title; $('#ab-sub').textContent=player.sub;
       $('#audiobar').classList.add('show'); $('#ab-play').textContent='⏸';
-      player.audio.play().catch(()=>{toast(L('تعذّر تشغيل الصوت','Could not play the audio'));});
+      const pr=player.audio.play(); pr.catch(()=>{toast(L('تعذّر تشغيل الصوت','Could not play the audio'));}); return pr;
     }
     function stopAudio(){player.audio.pause();player.audio.removeAttribute('src');player.audio.load();$('#audiobar').classList.remove('show');player.queue=[];clearSleepTimer();}
     player.audio.addEventListener('ended',()=>{ if(player.onEnded){const f=player.onEnded;player.onEnded=null;f();} else $('#audiobar').classList.remove('show'); });
@@ -2472,7 +2472,7 @@
       const vs=$('#set-voice'); vs.innerHTML=ADHAN_VOICES.map(v=>'<option value="'+v.id+'">'+vname(v)+'</option>').join(''); vs.value=S.voice;
       const pp=$('#per-prayer-voices');
       pp.innerHTML=PRAYERS.filter(p=>!p.noTrack).map(p=>'<label class="flabel">'+pname(p)+'</label><select data-ppv="'+p.key+'"><option value="">'+L('نفس الصوت الأساسي','Same as main voice')+'</option>'+ADHAN_VOICES.map(v=>'<option value="'+v.id+'"'+(S.perPrayer[p.key]===v.id?' selected':'')+'>'+vname(v)+'</option>').join('')+'</select>').join('');
-      pp.querySelectorAll('[data-ppv]').forEach(sel=>sel.addEventListener('change',()=>{ S.perPrayer[sel.dataset.ppv]=sel.value||undefined; saveSettings(); }));
+      pp.querySelectorAll('[data-ppv]').forEach(sel=>sel.addEventListener('change',()=>{ S.perPrayer[sel.dataset.ppv]=sel.value||undefined; saveSettings(); precacheAdhanAudio(); }));
       $('#set-adhan-on').checked=S.adhanOn; $('#set-prealert').checked=S.preAlert; $('#set-hourly').checked=S.hourlyDhikr; $('#set-witr').checked=S.witrReminder; $('#set-travel').checked=S.travel; const fs=$('#set-fasting'); if(fs) fs.checked=S.fastingAlerts!==false;
       renderTravelCard();
       setTheme(S.theme||'auto');
@@ -2480,7 +2480,7 @@
     $('#set-city').addEventListener('change',e=>{ const v=+e.target.value; if(v>=0){ S.cityIdx=v; S.coords=null; saveSettings(); loadTimings(); } });
     $('#set-school').addEventListener('change',e=>{ S.school=+e.target.value; saveSettings(); store.del('timings:'+todayKey()); loadTimings(); toast(L('اتغيّر مذهب حساب العصر','The Asr calculation school was changed')); });
     $('#set-iqamah').addEventListener('change',e=>{ S.iqamah=+e.target.value; saveSettings(); });
-    $('#set-voice').addEventListener('change',e=>{ S.voice=e.target.value; saveSettings(); });
+    $('#set-voice').addEventListener('change',e=>{ S.voice=e.target.value; saveSettings(); precacheAdhanAudio(); });
     $('#set-travel').addEventListener('change',e=>{ S.travel=e.target.checked; saveSettings(); renderTravelCard(); renderAlerts(); if(S.travel){ locateMe(); toast(L('وضع السفر مفعّل — بطاقة تذكير بقصر الصلاة والجمع ظهرت في الإعدادات والرئيسية','Travel mode on — the shortening-and-combining reminder card now shows in Settings and on Home')); } });
     $('#set-fasting').addEventListener('change',e=>{ S.fastingAlerts=e.target.checked; saveSettings(); renderAlerts(); toast(S.fastingAlerts? L('تنبيهات الصيام والمناسبات مفعّلة','Fasting & occasion alerts on') : L('تنبيهات الصيام والمناسبات متوقفة','Fasting & occasion alerts off')); });
     $('#set-geolocate').addEventListener('click',()=>locateMe());
@@ -2523,6 +2523,7 @@
     });
     /* ================== مجدول الأذان والتنبيهات ================== */
     const firedFlags={};
+    let pendingAdhan=null; /* أذان فات تشغيل صوته (سياسة التشغيل التلقائي) — يُعاد عند أول تفاعل خلال ٣٠ دقيقة */
     function notify(title,body){ try{ if('Notification' in window&&Notification.permission==='granted') new Notification(title,{body,icon:'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAMAAAADACAIAAADdvvtQAAAEfUlEQVR4nO3dwW3cMBCF4XFgIGXkEsC3lJAa0oQ7cBnpIE24BneRYzrJgYAgrA3vah8pzhv+H3IycpCo30NJ6zgPX398D+BeX2YfALwRECQEBAkBQUJAkBAQJAQECQFBQkCQEBAkBAQJAUFCQJAQECQEBAkBQUJAkBAQJAQECQFBQkCQEBAkBAQJAUFCQJAQECQEBAkBQUJAkBAQJAQEyePsA8ji7eXp0N//+fvvoCPx8rDsL5g6WsyHyGitCdQlmqCbnSUCoptxigdEOqPVDKhXN0E611QLiHROViogNqzzFQmIwTOLfUAd0wnqOc47IAbPdMafhVFPBpYTiG0rD78JRD2pmAVEPdk4BUQ9CdkEVK+ef39+zT6EDjwCqldPGQYBlaynjZ8CQyh7QH3rQXepA+peT5Lxs+c+hPIGVLge92j2kv5QfaV67sjl2/Nr/+MYI+8EKuNoDUb1RM4JVGn87N0yirzqiYQTqPBj19U47OqJbAGNqCfJ+Gk+ScSxnsgWEOwkCqj8+IlaD/BNooDgKEtAK4yfvW/Pr+3P9hXT4ZQioMJPXntbIvtuTO+dN5Y/E+3rw1zaF00n0PwXiYPGT+b9q5IUWxh8ERAkkwNi/3LHBIJkZkCLPL3XxgSChIAgmRbQuP2LO+gzMYEgISBICAiSOQHxAF8GEwgSAoKEgCAhIEgmBMQddCVMIEgICBICgoSAICkYEDfpZyoYEM5EQJAQECQEBEnNgLiPPk3NgHAaAoKkbEDsYucoGxDOQUCQTAjotH/4xy52AiYQJMUDYgiNVjwgjFY/IIbQUHMC4hdolFF/AgVDaKQlAsI4qwTEEBpkWkDn3wbR0AirTKCGhrpbKyB0NzOgKQ/zDKG+VpxANNTR5IBmvVGkoV5WnEANDXWxbkBBQz3MD2ju52I0JJof0HQ0pEgR0PQP52nobvP/091Nhqs4PWU7KSZQHhkivirVQSYKKMl3f6rL897by1OShWoeZx9ARq2hVNcpspad6B6oybZMGTLar0mG49lLF1DkayjSfOSSrZ7IGVCkbCjOvX7vVyBhPcE90CHbRR13LXN+53wi6QQKk6XsVdLVk805fiJzQGHS0N7tl/nQqaWtJ5IHFIYNdZe5nkj1IvFDyZdvtPynnz2gcFjEQSxO3CCgMFnKvlxO2SOg8FnQLoxO1iagsFpWhddpOgUUbot7B7sTNAsoDJf4do6nlv090CcqvSJyTKfxm0Ab30W/YH0ixgGF+dI37qdgvIXtOW5n7uk0RQJqXDKqkU7jvYVdsLgwFgd5u1ITaJNzFBVLp6kZ0CZDSSW72RQPqJmVUe10miUC2pxT0grdbNYKaK9vTEtFs7duQBeO9rRsMRcICJJS74FwPgKChIAgISBICAgSAoKEgCAhIEgICBICgoSAICEgSAgIEgKChIAgISBICAgSAoKEgCAhIEgICBICgoSAICEgSAgIEgKChIAgISBICAgSAoKEgCAhIEgICBICgoSAICEgSAgIEgKChIAgISBICAgSAoKEgCD5Dz8KI2mtajDuAAAAAElFTkSuQmCC'}); }catch(e){} }
     function schedulerTick(){
       if(!timingsData) return;
@@ -2531,11 +2532,13 @@
         const t=timeToDate(timingsData.timings[p.key]); if(!t) continue;
         const diffMin=Math.round((t-now)/60000);
         const fKey=key+':'+p.key;
-        if(S.preAlert&&diffMin===15&&!firedFlags['pre:'+fKey]){ firedFlags['pre:'+fKey]=1; notify(L('مشكاة','Mishkat'), isEn()? ('15 minutes left until '+pname(p)) : ('باقي ١٥ دقيقة على صلاة '+p.ar)); toast(isEn()? ('15 minutes left until '+pname(p)) : ('باقي ١٥ دقيقة على '+p.ar)); }
-        if(diffMin===0&&!firedFlags['ad:'+fKey]){ firedFlags['ad:'+fKey]=1;
-          notify(L('مشكاة','Mishkat'), isEn()? ('It is now time for '+pname(p)) : ('حان الآن وقت صلاة '+p.ar));
-          if(S.adhanOn){ const v=voiceById(S.perPrayer[p.key]||S.voice); playAudio(p.key==='Fajr'&&v.fajrUrl?v.fajrUrl:v.url, isEn()? ('Adhan of '+pname(p)) : ('أذان '+p.ar), vname(v)+(p.key==='Fajr'? L(' — أذان الفجر بصيغة «الصلاة خير من النوم» في التسجيلات المخصصة للفجر',' — the Fajr Adhan includes “Prayer is better than sleep” in Fajr-specific recordings'):'')); }
-          else toast(isEn()? ('It is now time for '+pname(p)) : ('حان الآن وقت صلاة '+p.ar));
+        if(S.preAlert&&diffMin<=15&&diffMin>=14&&!firedFlags['pre:'+fKey]){ firedFlags['pre:'+fKey]=1; notify(L('مشكاة','Mishkat'), isEn()? ('15 minutes left until '+pname(p)) : ('باقي ١٥ دقيقة على صلاة '+p.ar)); toast(isEn()? ('15 minutes left until '+pname(p)) : ('باقي ١٥ دقيقة على '+p.ar)); }
+        if(diffMin<=0&&diffMin>=-15&&!firedFlags['ad:'+fKey]){ firedFlags['ad:'+fKey]=1;
+          const late=diffMin<0;
+          const adTitle=isEn()? ((late?'Missed Adhan: ':'Adhan of ')+pname(p)) : ((late?'أذان متأخر — ':'أذان ')+p.ar);
+          notify(L('مشكاة','Mishkat'), isEn()? ((late?'Missed Adhan — playing now: ':'It is now time for ')+pname(p)) : ((late?'فات وقت أذان ':'حان الآن وقت صلاة ')+p.ar+(late?' — هيشتغل دلوقتي':'')));
+          if(S.adhanOn){ const v=voiceById(S.perPrayer[p.key]||S.voice); const u=(p.key==='Fajr'&&v.fajrUrl?v.fajrUrl:v.url); const adSub=vname(v)+(p.key==='Fajr'? L(' — أذان الفجر بصيغة «الصلاة خير من النوم» في التسجيلات المخصصة للفجر',' — the Fajr Adhan includes “Prayer is better than sleep” in Fajr-specific recordings'):''); const pr=playAudio(u,adTitle,adSub); if(pr&&pr.catch) pr.catch(()=>{ pendingAdhan={url:u,title:adTitle,sub:adSub,at:t.getTime()}; }); }
+          else toast(isEn()? ((late?'Missed prayer time: ':'It is now time for ')+pname(p)) : ((late?'فات وقت صلاة ':'حان الآن وقت صلاة ')+p.ar));
           renderHome();
         }
       }
@@ -2551,6 +2554,24 @@
       if(now.getDay()===5){ const mag=timeToDate(timingsData.timings.Maghrib); if(mag&&mag-now<3600000&&mag>now&&!firedFlags['fri:'+key]){ firedFlags['fri:'+key]=1; notify(L('مشكاة','Mishkat'), L('آخر ساعة من الجمعة — وقت استجابة الدعاء، ادعُ بما تحب','The last hour of Friday — a time when duas are answered; ask for what you love')); } }
     }
     setInterval(()=>{ updateCountdown(); schedulerTick(); },1000);
+    /* ----- إصلاح الأذان في الخلفية: لحاق + تسخين صوت + تخزين مسبق + إشعارات ----- */
+    const SW_CACHE_NAME='mshk-v8'; /* لازم يطابق CACHE في sw.js */
+    let audioWarmed=false;
+    let notifyAsked=false; try{ notifyAsked=localStorage.getItem('mshk:notifyAsked')==='1'; }catch(e){}
+    function adhanAudioUrls(){ const urls=[]; const v=voiceById(S.voice); if(v){ urls.push(v.url); if(v.fajrUrl) urls.push(v.fajrUrl); } for(const k of Object.keys(S.perPrayer||{})){ const pv=voiceById(S.perPrayer[k]); if(pv){ urls.push(pv.url); if(pv.fajrUrl) urls.push(pv.fajrUrl); } } return [...new Set(urls.filter(Boolean))]; }
+    function precacheAdhanAudio(){ try{ if(!('caches' in window)) return; caches.open(SW_CACHE_NAME).then(cache=>{ adhanAudioUrls().forEach(u=>{ cache.match(u,{ignoreSearch:true}).then(hit=>{ if(!hit) cache.add(new Request(u,{mode:'no-cors'})).catch(()=>{}); }).catch(()=>{}); }); }).catch(()=>{}); }catch(e){} }
+    function maybeAskNotify(){ try{ if(!('Notification' in window)) return; if(Notification.permission!=='default') return; if(notifyAsked) return; notifyAsked=true; try{ localStorage.setItem('mshk:notifyAsked','1'); }catch(e){} const r=Notification.requestPermission(); if(r&&r.catch) r.catch(()=>{}); }catch(e){} }
+    function warmAudioAndRetry(){ if(!audioWarmed){ audioWarmed=true; try{ const v=voiceById(S.voice); const w=new Audio(v.url); w.muted=true; w.preload='auto'; const pr=w.play(); if(pr&&pr.then) pr.then(()=>{ setTimeout(()=>{ try{w.pause();}catch(e){} },800); }).catch(()=>{}); }catch(e){} }
+      maybeAskNotify();
+      if(pendingAdhan){ const pa=pendingAdhan; pendingAdhan=null; if(Date.now()-pa.at<30*60000) playAudio(pa.url,pa.title,pa.sub); }
+      schedulerTick();
+    }
+    document.addEventListener('pointerdown',warmAudioAndRetry);
+    document.addEventListener('keydown',warmAudioAndRetry);
+    document.addEventListener('visibilitychange',()=>{ if(!document.hidden) schedulerTick(); });
+    window.addEventListener('focus',()=>{ schedulerTick(); });
+    setTimeout(()=>{ maybeAskNotify(); },5000);
+    precacheAdhanAudio();
     setInterval(()=>{ if(S.hourlyDhikr){ notify(L('مشكاة','Mishkat'), L('لحظة ذكر — سبحان الله وبحمده','A moment of dhikr — Subhan Allah wa bihamdih')); toast(L('لحظة ذكر: سبحان الله وبحمده 📿','A moment of dhikr: Subhan Allah wa bihamdih 📿')); } },3600000);
     setInterval(()=>{ if(todayKey()!==loadTimings._day){ loadTimings._day=todayKey(); loadTimings(); } },60000);
     document.addEventListener('click',e=>{ const b=e.target.closest('[data-copy-table]'); if(!b) return;
