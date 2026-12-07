@@ -2667,7 +2667,7 @@
     }
     setInterval(()=>{ updateCountdown(); schedulerTick(); },1000);
     /* ----- إصلاح الأذان في الخلفية: لحاق + تسخين صوت + تخزين مسبق + إشعارات ----- */
-    const SW_CACHE_NAME='mshk-v11'; /* لازم يطابق CACHE في sw.js */
+    const SW_CACHE_NAME='mshk-v12'; /* لازم يطابق CACHE في sw.js */
     let audioWarmed=false;
     let notifyAsked=false; try{ notifyAsked=localStorage.getItem('mshk:notifyAsked')==='1'; }catch(e){}
     function adhanAudioUrls(){ const urls=[]; const v=voiceById(S.voice); if(v){ urls.push(v.url); if(v.fajrUrl) urls.push(v.fajrUrl); } for(const k of Object.keys(S.perPrayer||{})){ const pv=voiceById(S.perPrayer[k]); if(pv){ urls.push(pv.url); if(pv.fajrUrl) urls.push(pv.fajrUrl); } } return [...new Set(urls.filter(Boolean))]; }
