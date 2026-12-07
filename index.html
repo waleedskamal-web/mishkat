@@ -251,7 +251,21 @@
       html[data-hatch-size="small"] #widget-view .w-name{font-size:1.5rem}
       html[data-hatch-size="small"] #widget-view .w-count{font-size:1.5rem}
       html[data-hatch-target="tv"] body{font-size:22px}
-      @media print{ #tabbar,#audiobar,.backbar .back{display:none} #app{padding-bottom:0} }
+      @media print{ #tabbar,#audiobar,.backbar,.btnrow,#theme-toggle,.toast,#print-exit{display:none} #app{padding-bottom:0} table.mtable th{position:static} }
+      body.print-mode #tabbar,body.print-mode #audiobar,body.print-mode .backbar,body.print-mode .btnrow,body.print-mode #theme-toggle,body.print-mode .install-cta{display:none}
+      body.print-mode #app{padding-bottom:16px}
+      .cal-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:4px}
+      .cal-head{text-align:center;font-weight:800;font-size:.78rem;color:var(--muted);padding:4px 0}
+      .cal-cell{border:1px solid var(--line);border-radius:10px;padding:5px 2px;min-height:58px;text-align:center;background:var(--surface);cursor:pointer}
+      .cal-cell.dim{opacity:.42}
+      .cal-cell.today{border-color:var(--gold-bright);background:var(--gold-soft)}
+      .cal-cell .cg{font-size:1rem;font-weight:800;line-height:1.2}
+      .cal-cell .ch{font-size:.64rem;color:var(--muted);line-height:1.3}
+      .cal-cell .co{font-size:.6rem;color:var(--gold);font-weight:700;line-height:1.3}
+      .cal-cell .cwd{width:7px;height:7px;border-radius:50%;background:var(--gold-bright);margin:2px auto 0}
+      #audiobar{flex-wrap:wrap}
+      #audiobar .ab-sleep{display:flex;gap:4px;flex:none;align-items:center}
+      #audiobar .ab-sleep button{width:auto;height:32px;border-radius:16px;padding:0 9px;font-size:.72rem}
       /* ===== English (LTR) layout support — Arabic scripture text always stays RTL ===== */
       html[dir="ltr"] .list-row{text-align:left}
       html[dir="ltr"] #theme-toggle{left:auto;right:10px}
@@ -646,6 +660,7 @@
           <label class="flabel" data-i18n="geoLabel">أو حدّد مكانك تلقائياً</label>
           <button class="btn" id="set-geolocate" data-i18n="geoBtn">📍 استخدم موقعي الحالي</button>
           <div class="switch-row"><span class="grow" data-i18n="travelMode">وضع السفر (يحدّث المدينة والقبلة حسب مكانك)</span><input type="checkbox" id="set-travel" /></div>
+          <div id="travel-qasr-card" class="alert-card" style="display:none;margin-top:10px"></div>
           <label class="flabel" data-i18n="schoolLabel">مذهب حساب العصر</label>
           <select id="set-school">
             <option value="0" data-i18n="school0">شافعي / مالكي / حنبلي (العصر عند ظلّ المثل)</option>
@@ -672,6 +687,7 @@
           <div class="switch-row"><span class="grow" data-i18n="preAlertLabel">تنبيه قبل كل صلاة بـ١٥ دقيقة</span><input type="checkbox" id="set-prealert" /></div>
           <div class="switch-row"><span class="grow" data-i18n="hourlyLabel">تذكير بالذكر كل ساعة</span><input type="checkbox" id="set-hourly" /></div>
           <div class="switch-row"><span class="grow" data-i18n="witrLabel">تنبيه صلاة الوتر قبل النوم (بعد العشاء بساعة)</span><input type="checkbox" id="set-witr" /></div>
+          <div class="switch-row"><span class="grow" data-i18n="fastingAlertsLabel">تنبيهات الصيام والمناسبات (تذكير قبل المناسبة بيوم)</span><input type="checkbox" id="set-fasting" /></div>
           <button class="btn" id="set-notify" data-i18n="notifyBtn">🔔 فعّل إشعارات المتصفح</button>
           <p class="muted small" data-i18n="notifyNote">الإشعارات في المتصفح محدودة: التنبيهات والأذان بيشتغلوا والتطبيق مفتوح أو في الخلفية القريبة، ومش مضمونة لو التطبيق مقفول تماماً — دي حدود المتصفحات نفسها.</p>
         </div>
@@ -710,8 +726,16 @@
     <div id="audiobar">
       <button id="ab-play" aria-label="تشغيل/إيقاف">⏸</button>
       <div class="grow"><div class="atitle" id="ab-title">…</div><div class="small" id="ab-sub" style="color:#b9cec0"></div></div>
+      <div class="ab-sleep">
+        <button data-absleep="15" data-i18n="abSleep15">💤 ١٥د</button>
+        <button data-absleep="30" data-i18n="abSleep30">٣٠د</button>
+        <button data-absleep="60" data-i18n="abSleep60">٦٠د</button>
+        <button data-absleep="0" data-i18n="abSleepOff">إيقاف المؤقّت</button>
+        <span id="ab-sleep-label" class="small" style="color:#e3c878"></span>
+      </div>
       <button id="ab-close" aria-label="إغلاق">✕</button>
     </div>
+    <button id="print-exit" class="btn gold hidden" style="position:fixed;top:10px;inset-inline-start:10px;z-index:200;box-shadow:0 4px 14px rgba(0,0,0,.3)">↩ خروج من وضع الطباعة</button>
 
     <!-- bottom nav -->
     <nav id="tabbar">
@@ -821,14 +845,14 @@
     ];
     const DEFAULT_SETTINGS={
       cityIdx:0, coords:null, school:0, iqamah:20, voice:'minshawi', perPrayer:{},
-      adhanOn:true, preAlert:true, hourlyDhikr:false, witrReminder:true, travel:false,
+      adhanOn:true, preAlert:true, hourlyDhikr:false, witrReminder:true, travel:false, fastingAlerts:true,
       theme:'auto', quranFont:1.65, istighfarGoal:1000, vibrate:true, lastCityLabel:'القاهرة', lang:'ar'
     };
     let S=Object.assign({},DEFAULT_SETTINGS,store.get('settings',{}));
     function saveSettings(){store.set('settings',S);}
 
     /* ================== اللغة / Language (i18n) — العربية افتراضية، والاختيار يُحفظ على الجهاز ================== */
-    const I18N={"back": ["‹ رجوع", "‹ Back"], "nextPrayer": ["الصلاة القادمة", "Next Prayer"], "prayerTimes": ["مواقيت الصلاة", "Prayer Times"], "loadingTimes": ["جارٍ تحميل المواقيت…", "Loading prayer times…"], "monthTable": ["📅 مواقيت الشهر", "📅 Monthly Timetable"], "iqamahCounter": ["⏱ عدّاد الإقامة", "⏱ Iqamah Countdown"], "changeCity": ["📍 تغيير المدينة", "📍 Change City"], "installTitleHome": ["📲 ثبّت مشكاة على موبايلك", "📲 Install Mishkat on Your Phone"], "installDescHome": ["ثبّت التطبيق على الشاشة الرئيسية: هيفتح بسرعة زي أي تطبيق، وهيشتغل حتى من غير نت.", "Add the app to your home screen: it opens instantly like any app and works even offline."], "installBtn": ["⬇ ثبّت التطبيق", "⬇ Install App"], "verseOfDay": ["آية اليوم", "Verse of the Day"], "listen": ["🔊 استمع", "🔊 Listen"], "shareImage": ["🖼 مشاركة كصورة", "🖼 Share as Image"], "openSurahBtn": ["📖 افتح السورة", "📖 Open Surah"], "hadithOfDay": ["حديث اليوم", "Hadith of the Day"], "openBookBtn": ["📚 افتح الكتاب", "📚 Open Book"], "wirdTitle": ["وردك اليوم", "Today's Wird"], "juzWord": ["الجزء", "Juz"], "wirdOf": ["من ٣٠ — ختمة في ٣٠ يوماً", "of 30 — a khatmah in 30 days"], "istighfarTitle": ["هدف الاستغفار اليومي", "Daily Istighfar Goal"], "ofWord": ["من", "of"], "goTasbih": ["اذهب للسبحة", "Go to Tasbih"], "editGoal": ["تعديل الهدف", "Change Goal"], "sectionsTitle": ["أقسام مشكاة", "Mishkat Sections"], "quranTitle": ["القرآن الكريم", "The Holy Quran"], "quranSearchPh": ["ابحث عن كلمة في القرآن كله…", "Search the entire Quran…"], "searchBtn": ["🔍 بحث", "🔍 Search"], "pageModeBtn": ["📄 المصحف بالصفحات", "📄 Mushaf by Pages"], "revOrderBtn": ["🔀 ترتيب النزول", "🔀 Revelation Order"], "kidsBtn": ["🧒 ركن الأطفال", "🧒 Kids Corner"], "lastPosBtn": ["🔖 آخر موضع قراءة", "🔖 Last Reading Position"], "loading": ["جارٍ التحميل…", "Loading…"], "readerOptions": ["⚙ خيارات القارئ", "⚙ Reader Options"], "backToRead": ["↩ وضع القراءة", "↩ Reading Mode"], "modeRead": ["قراءة", "Read"], "modeMem": ["حفظ", "Memorize"], "modeTest": ["اختبار الحفظ", "Memorization Test"], "modeTaj": ["تجويد ملوّن", "Color Tajweed"], "fontMinus": ["أ−", "A−"], "fontPlus": ["أ+", "A+"], "transToggle": ["الترجمة الإنجليزية", "English Translation"], "reciterLabel": ["القارئ (تلاوة السورة كاملة)", "Reciter (full surah recitation)"], "recMinshawi": ["محمد صديق المنشاوي", "Muhammad Siddiq Al-Minshawi"], "recHusary": ["محمود خليل الحصري", "Mahmoud Khalil Al-Husary"], "recAbdulbasit": ["عبد الباسط عبد الصمد", "Abdul Basit Abdul Samad"], "recAlafasy": ["مشاري راشد العفاسي", "Mishary Rashid Alafasy"], "playSurah": ["▶ شغّل السورة", "▶ Play Surah"], "sleep15": ["مؤقّت نوم ١٥د", "Sleep timer 15m"], "sleep30": ["٣٠د", "30m"], "sleep60": ["٦٠د", "60m"], "tapAyahNote": ["دوس على أي آية تظهر لك أزرارها: استماع، تكرار للحفظ، مشاركة كصورة، حفظ في العلامات، والتفسير الميسّر.", "Tap any ayah to show its actions: listen, repeat for memorization, share as image, bookmark, and simplified tafsir."], "loadingSurah": ["جارٍ تحميل السورة…", "Loading surah…"], "prevSurah": ["‹ السورة السابقة", "‹ Previous Surah"], "nextSurah": ["السورة التالية ›", "Next Surah ›"], "markHere": ["🔖 علّم «وصلت هنا»", "🔖 Mark “I reached here”"], "pageTitle": ["المصحف بالصفحات", "Mushaf by Pages"], "pageNumPh": ["رقم الصفحة (١ – ٦٠٤)", "Page number (1 – 604)"], "goBtn": ["اذهب", "Go"], "prevPage": ["‹ صفحة قبل", "‹ Previous Page"], "nextPage": ["صفحة بعد ›", "Next Page ›"], "markPage": ["🔖 وصلت هنا", "🔖 I reached here"], "abarListen": ["🔊 استمع", "🔊 Listen"], "abarRepeat": ["🔁 كرّر", "🔁 Repeat"], "abarShare": ["🖼 شارك كصورة", "🖼 Share as image"], "abarSave": ["🔖 احفظ", "🔖 Save"], "abarTafsir": ["📖 التفسير", "📖 Tafsir"], "kidsTitle": ["ركن الأطفال", "Kids Corner"], "kidsIntro": ["قصار السور بالصوت والتكرار — دوس على السورة واسمعها مرة واتنين وتلاتة لحد ما تحفظها.", "Short surahs with audio and repetition — tap a surah and listen again and again until you memorize it."], "kidsAdhkar": ["أذكار بسيطة للأطفال", "Simple Adhkar for Kids"], "adhkarTitle": ["الأذكار والأدعية", "Adhkar & Duas"], "adhkarIntro": ["كل الأذكار من «حصن المسلم» — اختار القسم وعدّ مع العدّاد لحد ما تخلّص العدد المطلوب.", "All adhkar from Hisn al-Muslim — pick a section and count along until you complete the required number."], "hadithTitle": ["الحديث الشريف", "Prophetic Hadith"], "hadithSearchPh": ["ابحث في الكتب الستة…", "Search the six books…"], "hadithSearchBtn": ["🔍 بحث في الستة", "🔍 Search the Six Books"], "hadithNote": ["الأربعون النووية ورياض الصالحين غير موجودين في المصدر المفتوح المعتمد (hadith-api) بنفس الاسم، فلم يُضمَّنا حتى لا ننشر نصاً غير موثّق.", "An-Nawawi's Forty and Riyad as-Salihin are not available under those names in the verified open source (hadith-api), so they were not included rather than publish unverified text."], "bookSearchPh": ["ابحث داخل هذا الكتاب…", "Search inside this book…"], "allSections": ["كل الأبواب", "All chapters"], "hadithLoading": ["جارٍ تحميل الكتاب… (يُحفظ في جهازك بعد أول مرة)", "Loading the book… (saved on your device after the first time)"], "prevBtn": ["‹ السابق", "‹ Previous"], "nextBtn": ["التالي ›", "Next ›"], "tasbihTitle": ["السبحة الإلكترونية", "Digital Tasbih"], "tmodeFree": ["سبحة حرة", "Free Tasbih"], "tmodePost": ["تسبيح بعد الصلاة", "After-Prayer Tasbih"], "tmodeIst": ["الاستغفار اليومي", "Daily Istighfar"], "tasbihReset": ["↺ صفّر العداد", "↺ Reset Counter"], "targetWord": ["الهدف:", "Target:"], "vibWord": ["📳 الاهتزاز:", "📳 Vibration:"], "qiblaTitle": ["القبلة", "Qibla"], "qiblaLoading": ["جارٍ تحديد اتجاه القبلة…", "Determining the Qibla direction…"], "qiblaLocate": ["📍 حدّد مكاني", "📍 Locate Me"], "qiblaCamera": ["📷 القبلة بالكاميرا", "📷 Qibla by Camera"], "qiblaNote": ["ثبّت الموبايل بشكل مسطّح ولفّ لحد ما علامة الكعبة تبقى فوق عند السهم. البوصلة بتتأثر بالمغناطيس حوالين الموبايل.", "Hold your phone flat and rotate until the Kaaba marker reaches the arrow at the top. The compass is affected by nearby magnets."], "namesTitle": ["أسماء الله الحسنى", "The 99 Names of Allah"], "namesIntro": ["الأسماء الـ٩٩ من مصدر Aladhan — دوس على أي اسم لعرض معناه.", "The 99 Names from Aladhan — tap any name to see its meaning."], "moreTitle": ["المزيد", "More"], "toolTitle": ["أداة", "Tool"], "settingsTitle": ["الإعدادات", "Settings"], "langCardTitle": ["اللغة", "Language"], "langNote": ["اختر لغة الواجهة. نص القرآن والأحاديث والأذكار يبقى بالعربية دائماً.", "Choose the interface language. The text of the Quran, Hadith and Adhkar always remains in Arabic."], "locTitle": ["المكان والمواقيت", "Location & Prayer Times"], "cityLabel": ["المدينة", "City"], "geoLabel": ["أو حدّد مكانك تلقائياً", "Or detect your location automatically"], "geoBtn": ["📍 استخدم موقعي الحالي", "📍 Use My Current Location"], "travelMode": ["وضع السفر (يحدّث المدينة والقبلة حسب مكانك)", "Travel mode (updates city and Qibla to your location)"], "schoolLabel": ["مذهب حساب العصر", "Asr Calculation School"], "school0": ["شافعي / مالكي / حنبلي (العصر عند ظلّ المثل)", "Shafi'i / Maliki / Hanbali (Asr when shadow equals the object)"], "school1": ["حنفي (العصر عند ظلّ المثلين)", "Hanafi (Asr when shadow is twice the object)"], "iqamahLabel": ["الدقائق بين الأذان والإقامة", "Minutes between Adhan and Iqamah"], "iq10": ["١٠ دقائق", "10 minutes"], "iq15": ["١٥ دقيقة", "15 minutes"], "iq20": ["٢٠ دقيقة", "20 minutes"], "iq25": ["٢٥ دقيقة", "25 minutes"], "iq30": ["٣٠ دقيقة", "30 minutes"], "adhanTitleSet": ["الأذان والتنبيهات", "Adhan & Alerts"], "voiceLabel": ["صوت المؤذن الأساسي", "Main Muezzin Voice"], "voiceTest": ["▶ جرّب الصوت", "▶ Test Voice"], "voiceStop": ["⏹ إيقاف", "⏹ Stop"], "voiceNote": ["١٣ صوتاً متاحاً ومتحققاً من ملفاتهم. صوتا محمد اللحيدان وحمدان المالكي لم يُضافا: لم نجد لهما ملفاً مجانياً مباشراً موثّقاً يعمل — ومش هنحط صوتاً مش متأكدين منه.", "13 verified voices are available. The voices of Muhammad Al-Luhaidan and Hamdan Al-Maliki were not added: no documented, working free direct file was found for them — we will not include a voice we cannot verify."], "perPrayerLabel": ["صوت مختلف لكل صلاة (اختياري)", "A different voice per prayer (optional)"], "adhanOnLabel": ["تشغيل الأذان عند كل صلاة (والتطبيق مفتوح)", "Play the Adhan at each prayer (while the app is open)"], "preAlertLabel": ["تنبيه قبل كل صلاة بـ١٥ دقيقة", "Alert 15 minutes before each prayer"], "hourlyLabel": ["تذكير بالذكر كل ساعة", "Hourly dhikr reminder"], "witrLabel": ["تنبيه صلاة الوتر قبل النوم (بعد العشاء بساعة)", "Witr reminder before sleep (one hour after Isha)"], "notifyBtn": ["🔔 فعّل إشعارات المتصفح", "🔔 Enable Browser Notifications"], "notifyNote": ["الإشعارات في المتصفح محدودة: التنبيهات والأذان بيشتغلوا والتطبيق مفتوح أو في الخلفية القريبة، ومش مضمونة لو التطبيق مقفول تماماً — دي حدود المتصفحات نفسها.", "Browser notifications are limited: alerts and the Adhan work while the app is open or recently in the background, and are not guaranteed if the app is fully closed — this is a browser limitation."], "appearanceTitle": ["المظهر والقراءة", "Appearance & Reading"], "themeLabel": ["الوضع", "Theme"], "themeAuto": ["تلقائي", "Auto"], "themeLight": ["نهاري", "Light"], "themeDark": ["ليلي", "Dark"], "fontSizeLabel": ["حجم خط المصحف", "Mushaf Font Size"], "installCardTitle": ["تثبيت التطبيق", "Install the App"], "installCardDesc": ["ثبّت مشكاة على الشاشة الرئيسية عشان توصله بسرعة ويشتغل من غير نت.", "Install Mishkat on your home screen for quick access and offline use."], "dataTitle": ["بياناتك على جهازك", "Your Data on Your Device"], "dataDesc": ["كل تقدمك ومفضلاتك محفوظة على جهازك بس، من غير حسابات. تقدر تعمل نسخة احتياطية وتنقلها لجهاز تاني.", "All your progress and bookmarks are stored only on your device, with no accounts. You can back them up and move them to another device."], "backupExport": ["⬇ تصدير نسخة احتياطية", "⬇ Export Backup"], "backupImport": ["⬆ استيراد نسخة", "⬆ Import Backup"], "weeklyCardBtn": ["🖼 الكارت الأسبوعي للعبادة", "🖼 Weekly Worship Card"], "tabHome": ["الرئيسية", "Home"], "tabQuran": ["القرآن", "Quran"], "tabAdhkar": ["الأذكار", "Adhkar"], "tabHadith": ["الحديث", "Hadith"], "tabMore": ["المزيد", "More"], "shareTitle": ["المشاركة كصورة", "Share as Image"], "shareDownload": ["⬇ تنزيل الصورة", "⬇ Download Image"], "closeBtn": ["إغلاق", "Close"], "installSheetTitle": ["تثبيت مشكاة على الشاشة الرئيسية", "Install Mishkat on Your Home Screen"], "instAndroid": ["على أندرويد (كروم):", "On Android (Chrome):"], "instLi1": ["دوس على قائمة المتصفح <b>⋮</b> اللي فوق.", "Tap the browser menu <b>⋮</b> at the top."], "instLi2": ["اختار <b>«تثبيت التطبيق»</b> أو <b>«إضافة إلى الشاشة الرئيسية»</b>.", "Choose <b>“Install app”</b> or <b>“Add to Home screen”</b>."], "instLi3": ["دوس <b>«تثبيت»</b> — هتلاقي أيقونة مشكاة على شاشتك.", "Tap <b>“Install”</b> — the Mishkat icon will appear on your home screen."], "instIos": ["على آيفون (سفاري):", "On iPhone (Safari):"], "instLi4": ["دوس على زر المشاركة <b>⬆</b> اللي تحت.", "Tap the Share button <b>⬆</b> at the bottom."], "instLi5": ["اختار <b>«إضافة إلى الشاشة الرئيسية»</b> وبعدين <b>«إضافة»</b>.", "Choose <b>“Add to Home Screen”</b>, then <b>“Add”</b>."], "okBtn": ["تمام", "OK"], "surahDefault": ["السورة", "Surah"], "adhkarDefault": ["الأذكار", "Adhkar"], "bookDefault": ["الكتاب", "Book"], "wirdRead": ["اقرأ الجزء", "Read the Juz"], "wirdListen": ["ختمة استماع", "Listening Khatmah"]};
+    const I18N={"back": ["‹ رجوع", "‹ Back"], "nextPrayer": ["الصلاة القادمة", "Next Prayer"], "prayerTimes": ["مواقيت الصلاة", "Prayer Times"], "loadingTimes": ["جارٍ تحميل المواقيت…", "Loading prayer times…"], "monthTable": ["📅 مواقيت الشهر", "📅 Monthly Timetable"], "iqamahCounter": ["⏱ عدّاد الإقامة", "⏱ Iqamah Countdown"], "changeCity": ["📍 تغيير المدينة", "📍 Change City"], "installTitleHome": ["📲 ثبّت مشكاة على موبايلك", "📲 Install Mishkat on Your Phone"], "installDescHome": ["ثبّت التطبيق على الشاشة الرئيسية: هيفتح بسرعة زي أي تطبيق، وهيشتغل حتى من غير نت.", "Add the app to your home screen: it opens instantly like any app and works even offline."], "installBtn": ["⬇ ثبّت التطبيق", "⬇ Install App"], "verseOfDay": ["آية اليوم", "Verse of the Day"], "listen": ["🔊 استمع", "🔊 Listen"], "shareImage": ["🖼 مشاركة كصورة", "🖼 Share as Image"], "openSurahBtn": ["📖 افتح السورة", "📖 Open Surah"], "hadithOfDay": ["حديث اليوم", "Hadith of the Day"], "openBookBtn": ["📚 افتح الكتاب", "📚 Open Book"], "wirdTitle": ["وردك اليوم", "Today's Wird"], "juzWord": ["الجزء", "Juz"], "wirdOf": ["من ٣٠ — ختمة في ٣٠ يوماً", "of 30 — a khatmah in 30 days"], "istighfarTitle": ["هدف الاستغفار اليومي", "Daily Istighfar Goal"], "ofWord": ["من", "of"], "goTasbih": ["اذهب للسبحة", "Go to Tasbih"], "editGoal": ["تعديل الهدف", "Change Goal"], "sectionsTitle": ["أقسام مشكاة", "Mishkat Sections"], "quranTitle": ["القرآن الكريم", "The Holy Quran"], "quranSearchPh": ["ابحث عن كلمة في القرآن كله…", "Search the entire Quran…"], "searchBtn": ["🔍 بحث", "🔍 Search"], "pageModeBtn": ["📄 المصحف بالصفحات", "📄 Mushaf by Pages"], "revOrderBtn": ["🔀 ترتيب النزول", "🔀 Revelation Order"], "kidsBtn": ["🧒 ركن الأطفال", "🧒 Kids Corner"], "lastPosBtn": ["🔖 آخر موضع قراءة", "🔖 Last Reading Position"], "loading": ["جارٍ التحميل…", "Loading…"], "readerOptions": ["⚙ خيارات القارئ", "⚙ Reader Options"], "backToRead": ["↩ وضع القراءة", "↩ Reading Mode"], "modeRead": ["قراءة", "Read"], "modeMem": ["حفظ", "Memorize"], "modeTest": ["اختبار الحفظ", "Memorization Test"], "modeTaj": ["تجويد ملوّن", "Color Tajweed"], "fontMinus": ["أ−", "A−"], "fontPlus": ["أ+", "A+"], "transToggle": ["الترجمة الإنجليزية", "English Translation"], "reciterLabel": ["القارئ (تلاوة السورة كاملة)", "Reciter (full surah recitation)"], "recMinshawi": ["محمد صديق المنشاوي", "Muhammad Siddiq Al-Minshawi"], "recHusary": ["محمود خليل الحصري", "Mahmoud Khalil Al-Husary"], "recAbdulbasit": ["عبد الباسط عبد الصمد", "Abdul Basit Abdul Samad"], "recAlafasy": ["مشاري راشد العفاسي", "Mishary Rashid Alafasy"], "playSurah": ["▶ شغّل السورة", "▶ Play Surah"], "sleep15": ["مؤقّت نوم ١٥د", "Sleep timer 15m"], "sleep30": ["٣٠د", "30m"], "sleep60": ["٦٠د", "60m"], "tapAyahNote": ["دوس على أي آية تظهر لك أزرارها: استماع، تكرار للحفظ، مشاركة كصورة، حفظ في العلامات، والتفسير الميسّر.", "Tap any ayah to show its actions: listen, repeat for memorization, share as image, bookmark, and simplified tafsir."], "loadingSurah": ["جارٍ تحميل السورة…", "Loading surah…"], "prevSurah": ["‹ السورة السابقة", "‹ Previous Surah"], "nextSurah": ["السورة التالية ›", "Next Surah ›"], "markHere": ["🔖 علّم «وصلت هنا»", "🔖 Mark “I reached here”"], "pageTitle": ["المصحف بالصفحات", "Mushaf by Pages"], "pageNumPh": ["رقم الصفحة (١ – ٦٠٤)", "Page number (1 – 604)"], "goBtn": ["اذهب", "Go"], "prevPage": ["‹ صفحة قبل", "‹ Previous Page"], "nextPage": ["صفحة بعد ›", "Next Page ›"], "markPage": ["🔖 وصلت هنا", "🔖 I reached here"], "abarListen": ["🔊 استمع", "🔊 Listen"], "abarRepeat": ["🔁 كرّر", "🔁 Repeat"], "abarShare": ["🖼 شارك كصورة", "🖼 Share as image"], "abarSave": ["🔖 احفظ", "🔖 Save"], "abarTafsir": ["📖 التفسير", "📖 Tafsir"], "kidsTitle": ["ركن الأطفال", "Kids Corner"], "kidsIntro": ["قصار السور بالصوت والتكرار — دوس على السورة واسمعها مرة واتنين وتلاتة لحد ما تحفظها.", "Short surahs with audio and repetition — tap a surah and listen again and again until you memorize it."], "kidsAdhkar": ["أذكار بسيطة للأطفال", "Simple Adhkar for Kids"], "adhkarTitle": ["الأذكار والأدعية", "Adhkar & Duas"], "adhkarIntro": ["كل الأذكار من «حصن المسلم» — اختار القسم وعدّ مع العدّاد لحد ما تخلّص العدد المطلوب.", "All adhkar from Hisn al-Muslim — pick a section and count along until you complete the required number."], "hadithTitle": ["الحديث الشريف", "Prophetic Hadith"], "hadithSearchPh": ["ابحث في الكتب الستة…", "Search the six books…"], "hadithSearchBtn": ["🔍 بحث في الستة", "🔍 Search the Six Books"], "hadithNote": ["الأربعون النووية ورياض الصالحين غير موجودين في المصدر المفتوح المعتمد (hadith-api) بنفس الاسم، فلم يُضمَّنا حتى لا ننشر نصاً غير موثّق.", "An-Nawawi's Forty and Riyad as-Salihin are not available under those names in the verified open source (hadith-api), so they were not included rather than publish unverified text."], "bookSearchPh": ["ابحث داخل هذا الكتاب…", "Search inside this book…"], "allSections": ["كل الأبواب", "All chapters"], "hadithLoading": ["جارٍ تحميل الكتاب… (يُحفظ في جهازك بعد أول مرة)", "Loading the book… (saved on your device after the first time)"], "prevBtn": ["‹ السابق", "‹ Previous"], "nextBtn": ["التالي ›", "Next ›"], "tasbihTitle": ["السبحة الإلكترونية", "Digital Tasbih"], "tmodeFree": ["سبحة حرة", "Free Tasbih"], "tmodePost": ["تسبيح بعد الصلاة", "After-Prayer Tasbih"], "tmodeIst": ["الاستغفار اليومي", "Daily Istighfar"], "tasbihReset": ["↺ صفّر العداد", "↺ Reset Counter"], "targetWord": ["الهدف:", "Target:"], "vibWord": ["📳 الاهتزاز:", "📳 Vibration:"], "qiblaTitle": ["القبلة", "Qibla"], "qiblaLoading": ["جارٍ تحديد اتجاه القبلة…", "Determining the Qibla direction…"], "qiblaLocate": ["📍 حدّد مكاني", "📍 Locate Me"], "qiblaCamera": ["📷 القبلة بالكاميرا", "📷 Qibla by Camera"], "qiblaNote": ["ثبّت الموبايل بشكل مسطّح ولفّ لحد ما علامة الكعبة تبقى فوق عند السهم. البوصلة بتتأثر بالمغناطيس حوالين الموبايل.", "Hold your phone flat and rotate until the Kaaba marker reaches the arrow at the top. The compass is affected by nearby magnets."], "namesTitle": ["أسماء الله الحسنى", "The 99 Names of Allah"], "namesIntro": ["الأسماء الـ٩٩ من مصدر Aladhan — دوس على أي اسم لعرض معناه.", "The 99 Names from Aladhan — tap any name to see its meaning."], "moreTitle": ["المزيد", "More"], "toolTitle": ["أداة", "Tool"], "settingsTitle": ["الإعدادات", "Settings"], "langCardTitle": ["اللغة", "Language"], "langNote": ["اختر لغة الواجهة. نص القرآن والأحاديث والأذكار يبقى بالعربية دائماً.", "Choose the interface language. The text of the Quran, Hadith and Adhkar always remains in Arabic."], "locTitle": ["المكان والمواقيت", "Location & Prayer Times"], "cityLabel": ["المدينة", "City"], "geoLabel": ["أو حدّد مكانك تلقائياً", "Or detect your location automatically"], "geoBtn": ["📍 استخدم موقعي الحالي", "📍 Use My Current Location"], "travelMode": ["وضع السفر (يحدّث المدينة والقبلة حسب مكانك)", "Travel mode (updates city and Qibla to your location)"], "schoolLabel": ["مذهب حساب العصر", "Asr Calculation School"], "school0": ["شافعي / مالكي / حنبلي (العصر عند ظلّ المثل)", "Shafi'i / Maliki / Hanbali (Asr when shadow equals the object)"], "school1": ["حنفي (العصر عند ظلّ المثلين)", "Hanafi (Asr when shadow is twice the object)"], "iqamahLabel": ["الدقائق بين الأذان والإقامة", "Minutes between Adhan and Iqamah"], "iq10": ["١٠ دقائق", "10 minutes"], "iq15": ["١٥ دقيقة", "15 minutes"], "iq20": ["٢٠ دقيقة", "20 minutes"], "iq25": ["٢٥ دقيقة", "25 minutes"], "iq30": ["٣٠ دقيقة", "30 minutes"], "adhanTitleSet": ["الأذان والتنبيهات", "Adhan & Alerts"], "voiceLabel": ["صوت المؤذن الأساسي", "Main Muezzin Voice"], "voiceTest": ["▶ جرّب الصوت", "▶ Test Voice"], "voiceStop": ["⏹ إيقاف", "⏹ Stop"], "voiceNote": ["١٣ صوتاً متاحاً ومتحققاً من ملفاتهم. صوتا محمد اللحيدان وحمدان المالكي لم يُضافا: لم نجد لهما ملفاً مجانياً مباشراً موثّقاً يعمل — ومش هنحط صوتاً مش متأكدين منه.", "13 verified voices are available. The voices of Muhammad Al-Luhaidan and Hamdan Al-Maliki were not added: no documented, working free direct file was found for them — we will not include a voice we cannot verify."], "perPrayerLabel": ["صوت مختلف لكل صلاة (اختياري)", "A different voice per prayer (optional)"], "adhanOnLabel": ["تشغيل الأذان عند كل صلاة (والتطبيق مفتوح)", "Play the Adhan at each prayer (while the app is open)"], "preAlertLabel": ["تنبيه قبل كل صلاة بـ١٥ دقيقة", "Alert 15 minutes before each prayer"], "hourlyLabel": ["تذكير بالذكر كل ساعة", "Hourly dhikr reminder"], "witrLabel": ["تنبيه صلاة الوتر قبل النوم (بعد العشاء بساعة)", "Witr reminder before sleep (one hour after Isha)"], "notifyBtn": ["🔔 فعّل إشعارات المتصفح", "🔔 Enable Browser Notifications"], "notifyNote": ["الإشعارات في المتصفح محدودة: التنبيهات والأذان بيشتغلوا والتطبيق مفتوح أو في الخلفية القريبة، ومش مضمونة لو التطبيق مقفول تماماً — دي حدود المتصفحات نفسها.", "Browser notifications are limited: alerts and the Adhan work while the app is open or recently in the background, and are not guaranteed if the app is fully closed — this is a browser limitation."], "appearanceTitle": ["المظهر والقراءة", "Appearance & Reading"], "themeLabel": ["الوضع", "Theme"], "themeAuto": ["تلقائي", "Auto"], "themeLight": ["نهاري", "Light"], "themeDark": ["ليلي", "Dark"], "fontSizeLabel": ["حجم خط المصحف", "Mushaf Font Size"], "installCardTitle": ["تثبيت التطبيق", "Install the App"], "installCardDesc": ["ثبّت مشكاة على الشاشة الرئيسية عشان توصله بسرعة ويشتغل من غير نت.", "Install Mishkat on your home screen for quick access and offline use."], "dataTitle": ["بياناتك على جهازك", "Your Data on Your Device"], "dataDesc": ["كل تقدمك ومفضلاتك محفوظة على جهازك بس، من غير حسابات. تقدر تعمل نسخة احتياطية وتنقلها لجهاز تاني.", "All your progress and bookmarks are stored only on your device, with no accounts. You can back them up and move them to another device."], "backupExport": ["⬇ تصدير نسخة احتياطية", "⬇ Export Backup"], "backupImport": ["⬆ استيراد نسخة", "⬆ Import Backup"], "weeklyCardBtn": ["🖼 الكارت الأسبوعي للعبادة", "🖼 Weekly Worship Card"], "tabHome": ["الرئيسية", "Home"], "tabQuran": ["القرآن", "Quran"], "tabAdhkar": ["الأذكار", "Adhkar"], "tabHadith": ["الحديث", "Hadith"], "tabMore": ["المزيد", "More"], "shareTitle": ["المشاركة كصورة", "Share as Image"], "shareDownload": ["⬇ تنزيل الصورة", "⬇ Download Image"], "closeBtn": ["إغلاق", "Close"], "installSheetTitle": ["تثبيت مشكاة على الشاشة الرئيسية", "Install Mishkat on Your Home Screen"], "instAndroid": ["على أندرويد (كروم):", "On Android (Chrome):"], "instLi1": ["دوس على قائمة المتصفح <b>⋮</b> اللي فوق.", "Tap the browser menu <b>⋮</b> at the top."], "instLi2": ["اختار <b>«تثبيت التطبيق»</b> أو <b>«إضافة إلى الشاشة الرئيسية»</b>.", "Choose <b>“Install app”</b> or <b>“Add to Home screen”</b>."], "instLi3": ["دوس <b>«تثبيت»</b> — هتلاقي أيقونة مشكاة على شاشتك.", "Tap <b>“Install”</b> — the Mishkat icon will appear on your home screen."], "instIos": ["على آيفون (سفاري):", "On iPhone (Safari):"], "instLi4": ["دوس على زر المشاركة <b>⬆</b> اللي تحت.", "Tap the Share button <b>⬆</b> at the bottom."], "instLi5": ["اختار <b>«إضافة إلى الشاشة الرئيسية»</b> وبعدين <b>«إضافة»</b>.", "Choose <b>“Add to Home Screen”</b>, then <b>“Add”</b>."], "okBtn": ["تمام", "OK"], "surahDefault": ["السورة", "Surah"], "adhkarDefault": ["الأذكار", "Adhkar"], "bookDefault": ["الكتاب", "Book"], "wirdRead": ["اقرأ الجزء", "Read the Juz"], "wirdListen": ["ختمة استماع", "Listening Khatmah"], "abSleep15": ["💤 ١٥د", "💤 15m"], "abSleep30": ["٣٠د", "30m"], "abSleep60": ["٦٠د", "60m"], "abSleepOff": ["إيقاف المؤقّت", "Timer off"], "fastingAlertsLabel": ["تنبيهات الصيام والمناسبات (تذكير قبل المناسبة بيوم)", "Fasting & occasion alerts (a reminder the day before)"]};
     function tt(k){ const v=I18N[k]; return v? (isEn()? v[1] : v[0]) : k; }
     function applyStaticI18n(){
       $$('[data-i18n]').forEach(el=>{ const v=I18N[el.dataset.i18n]; if(v) el.textContent=isEn()? v[1] : v[0]; });
@@ -902,9 +926,11 @@
     player.audio.addEventListener('error',()=>{ if(player.audio.src) toast(L('تعذّر تحميل ملف الصوت','Could not load the audio file')); });
     $('#ab-play').addEventListener('click',()=>{ if(player.audio.paused){player.audio.play();$('#ab-play').textContent='⏸';} else {player.audio.pause();$('#ab-play').textContent='▶';} });
     $('#ab-close').addEventListener('click',stopAudio);
-    function setSleepTimer(min){ clearSleepTimer(); if(!min){$('#sleep-label').textContent='';return;}
+    function setSleepTimer(min){ clearSleepTimer(); const ab=$('#ab-sleep-label');
+      if(!min){ $('#sleep-label').textContent=''; if(ab) ab.textContent=''; return; }
       player.sleepTimer=setTimeout(()=>{stopAudio();toast(L('توقّف التشغيل — مؤقّت النوم','Playback stopped — sleep timer'));},min*60000);
-      $('#sleep-label').textContent=L('سيتوقف بعد ','Stops in ')+toAr(min)+L(' دقيقة',' min'); }
+      $('#sleep-label').textContent=L('سيتوقف بعد ','Stops in ')+toAr(min)+L(' دقيقة',' min');
+      if(ab) ab.textContent='💤 '+toAr(min)+L('د','m'); }
     function clearSleepTimer(){ if(player.sleepTimer){clearTimeout(player.sleepTimer);player.sleepTimer=null;} }
     /* ---------- التنقّل ---------- */
     const VIEW_TABS={home:'home',quran:'quran',reader:'quran',page:'quran',kids:'quran',adhkar:'adhkar','adhkar-reader':'adhkar',hadith:'hadith','hadith-reader':'hadith',tasbih:'more',qibla:'more',names:'more',more:'more',tool:'more',settings:'more'};
@@ -1095,6 +1121,16 @@
       }
       const isha=timeToDate(timingsData.timings.Isha);
       if(isha&&now>isha) out.push('<div class="alert-card">🌙 '+L('لا تنسَ <b>صلاة الوتر</b> قبل النوم.','Do not forget the <b>Witr prayer</b> before sleep.')+'</div>');
+      if(S.fastingAlerts!==false){
+        const th=hijriOf(new Date(now.getTime()+86400000));
+        const twd=new Date(now.getTime()+86400000).getDay();
+        if(th.monthNum===9&&th.day===1) out.push('<div class="alert-card">🌙 <b>'+L('غداً أول أيام رمضان','Tomorrow is the first day of Ramadan')+'</b>'+L(' — جهّز نيتك للصيام من الليلة.',' — prepare your intention to fast from tonight.')+'</div>');
+        if(th.monthNum===12&&th.day===9) out.push('<div class="alert-card">🕋 <b>'+L('غداً يوم عرفة','Tomorrow is the Day of Arafah')+'</b>'+L(' — صيامه يكفّر السنة الماضية والسنة القابلة (رواه مسلم).',' — fasting it expiates the past year and the year to come (narrated by Muslim).')+'</div>');
+        if(th.monthNum===1&&th.day===10) out.push('<div class="alert-card">📿 <b>'+L('غداً عاشوراء','Tomorrow is Ashura')+'</b>'+L(' — صيامه يكفّر السنة الماضية، ويُستحب أن يُصام معه تاسوعاء (اليوم).',' — fasting it expiates the past year, and it is recommended to fast Tasua (today) with it.')+'</div>');
+        if(th.day===13&&th.monthNum!==9) out.push('<div class="alert-card">📿 <b>'+L('غداً تبدأ الأيام البيض','Tomorrow the White Days begin')+'</b>'+L(' (١٣ و١٤ و١٥ '+h.month.ar+') — صيامها سُنّة.',' (13, 14 and 15 of '+h.month.en+') — fasting them is Sunnah.')+'</div>');
+        if(twd===1||twd===4) out.push('<div class="alert-card">📿 '+L('غداً <b>'+(twd===1?'الاثنين':'الخميس')+'</b> — من أيام الصيام المستحب.','Tomorrow is <b>'+(twd===1?'Monday':'Thursday')+'</b> — a recommended day for fasting.')+'</div>');
+      }
+      if(S.travel) out.push('<div class="alert-card">🧳 <b>'+L('وضع السفر مفعّل','Travel mode is on')+'</b>'+L(' — تذكير: يجوز للمسافر قصر الصلاة الرباعية إلى ركعتين، والجمع بين الظهر والعصر وبين المغرب والعشاء. التفاصيل في الإعدادات ← المكان والمواقيت.',' — reminder: a traveller may shorten the four-rak’ah prayers to two rak’ahs and combine Dhuhr with Asr and Maghrib with Isha. Details in Settings → Location & Prayer Times.')+' <div class="btnrow" style="margin-top:8px"><button class="btn small" data-ruqyah-hisn="96">🤲 '+L('دعاء السفر','Dua for Travel')+'</button></div></div>');
       box.innerHTML=out.join('');
     }
     /* ---------- الورد والختمة ---------- */
@@ -1418,10 +1454,15 @@
     $('#reader-mark-pos').addEventListener('click',()=>{ store.set('lastPos',{surah:curSurah,ayah:1}); toast(L('اتعلّم موضعك عند بداية هذه السورة','Your position was marked at the start of this surah')); });
     $('#btn-last-pos').addEventListener('click',()=>{ const lp=store.get('lastPos',null); if(lp) openSurah(lp.surah,lp.ayah); else toast(L('لسه مفيش موضع محفوظ — افتح أي سورة وعلّم «وصلت هنا»','No saved position yet — open any surah and mark “I reached here”')); });
     $('#play-surah-audio').addEventListener('click',()=>{
-      const rec=$('#surah-reciter').value; const srv=SURAH_SERVERS[rec];
-      playAudio(srv+curSurah.toString().padStart(3,'0')+'.mp3', isEn()? ('Surah '+((QD.meta[curSurah-1]||[])[1]||'')) : ('سورة '+$('#reader-title').textContent.replace('سورة ','')), L('تلاوة كاملة — ','Full recitation — ')+$('#surah-reciter').selectedOptions[0].textContent);
+      const rec=$('#surah-reciter').value; const srv=SURAH_SERVERS[rec]; const recName=$('#surah-reciter').selectedOptions[0].textContent;
+      const playFrom=(n)=>{
+        const nm=isEn()? ((QD.meta[n-1]||[])[1]||'') : (((QD.meta[n-1]||[])[0]||'').replace(/^سُورَةُ /,'سورة '));
+        playAudio(srv+String(n).padStart(3,'0')+'.mp3', isEn()? ('Surah '+nm) : nm, L('تلاوة مستمرة — ','Continuous recitation — ')+recName, n<114? ()=>playFrom(n+1) : null);
+      };
+      playFrom(curSurah);
     });
     $$('[data-sleep]').forEach(b=>b.addEventListener('click',()=>setSleepTimer(+b.dataset.sleep)));
+    $$('[data-absleep]').forEach(b=>b.addEventListener('click',()=>setSleepTimer(+b.dataset.absleep)));
     /* ----- بحث القرآن ----- */
     $('#quran-search-btn').addEventListener('click',async()=>{
       const q=$('#quran-search-input').value.trim(); if(!q) return;
@@ -1519,11 +1560,25 @@
       }catch(e){ body.innerHTML='<p class="muted center">'+L('تعذّر تحميل الجزء.','Could not load the juz.')+'</p>'; }
     }
     const JUZ_FIRST_SURAH={1:1,2:2,3:2,4:3,5:4,6:4,7:5,8:6,9:7,10:8,11:9,12:12,13:14,14:15,15:17,16:18,17:21,18:23,19:25,20:27,21:29,22:33,23:36,24:39,25:41,26:46,27:51,28:58,29:67,30:78};
+    function juzSurahList(juz){
+      const list=[];
+      for(let n=1;n<=114;n++){ const s=localSurah(n); if(s&&s.ayahs.some(a=>a.juz===juz)) list.push(n); }
+      return list;
+    }
     function playJuzAudio(juz){
-      const start=JUZ_FIRST_SURAH[juz]||1;
       const srv=SURAH_SERVERS[$('#surah-reciter')?$('#surah-reciter').value:'minshawi']||SURAH_SERVERS.minshawi;
-      playAudio(srv+start.toString().padStart(3,'0')+'.mp3', isEn()? ('Listening khatmah — Juz '+juz) : ('ختمة استماع — الجزء '+toAr(juz)), isEn()? ('Starts at Surah '+start+'; continue with the remaining surahs from the reader') : ('يبدأ من سورة رقم '+toAr(start)+' ويكمل معاك باقي السور من القارئ'));
-      toast(L('ختمة الاستماع: جزء كل يوم يخلّص المصحف سماعاً في شهر','Listening khatmah: one juz a day completes the Mushaf by ear in a month'));
+      const list=juzSurahList(juz);
+      if(!list.length){ toast(L('تعذّر تحديد سور هذا الجزء','Could not determine the surahs of this juz')); return; }
+      let idx=0;
+      const title=isEn()? ('Listening khatmah — Juz '+juz) : ('ختمة استماع — الجزء '+toAr(juz));
+      const playNext=()=>{
+        if(idx>=list.length){ toast(isEn()? ('You finished listening to Juz '+juz+' in full — may Allah accept it') : ('خلّصت استماع الجزء '+toAr(juz)+' كاملاً — تقبّل الله')); return; }
+        const n=list[idx]; idx++;
+        const nm=QD.meta[n-1]? (isEn()? QD.meta[n-1][1] : QD.meta[n-1][0].replace(/^سُورَةُ /,'سورة ')) : '';
+        playAudio(srv+String(n).padStart(3,'0')+'.mp3', title, isEn()? ('Surah '+nm+' — '+idx+' of '+list.length+' in this juz') : ('سورة '+nm+' — '+toAr(idx)+' من '+toAr(list.length)+' في هذا الجزء'), playNext);
+      };
+      playNext();
+      toast(L('ختمة الاستماع: الجزء كاملاً — التلاوة تنتقل تلقائياً من سورة لأخرى، ومؤقّت النوم في شريط الصوت تحت','Listening khatmah: the whole juz — recitation moves automatically from surah to surah; the sleep timer is in the audio bar below'));
     }
     /* ----- ركن الأطفال ----- */
     const KIDS_SURAHS=[112,113,114,108,103,105,106,107,110,109,1,97,99,101,102,104,111,98,100];
@@ -1868,15 +1923,16 @@
       {id:'zakat',icon:'💰',name:'حاسبة زكاة المال',sub:'نصاب الذهب بكل عياراته والفضة'},
       {id:'imsakiyah',icon:'🌙',name:'إمساكية رمضان',sub:'سحور وفطار الشهر كله'},
       {id:'month',icon:'📅',name:'مواقيت الشهر كاملة',sub:'جدول يطبع ويتشارك'},
-      {id:'guides',icon:'🧭',name:'أدلة خطوة بخطوة',sub:'الاستخارة · الوضوء · الغسل · التيمم · العمرة'},
+      {id:'calendar',icon:'🗓️',name:'التقويم الهجري والميلادي',sub:'الشهر بالتقويمين مع المناسبات'},
+      {id:'guides',icon:'🧭',name:'أدلة خطوة بخطوة',sub:'الاستخارة · الوضوء · الغسل · التيمم · العمرة · الحج'},
       {id:'recommended',icon:'⭐',name:'سور بأوقات مستحبة',sub:'الكهف الجمعة · الملك قبل النوم'},
       {id:'hijri-age',icon:'🎂',name:'عمرك بالهجري',sub:'تاريخ ميلادك بالهجري وعمرك'},
       {id:'weekly',icon:'🖼',name:'الكارت الأسبوعي',sub:'ملخص عبادة الأسبوع كصورة'},
       {id:'settings',icon:'⚙️',name:'الإعدادات',sub:'المدينة · الأذان · المظهر · النسخ الاحتياطي'}
     ];
-    const TOOLS_EN={tasbih:['Digital Tasbih','Tap counter with vibration'],qibla:['Qibla','Compass and camera toward the Kaaba'],names:['The 99 Names of Allah','The 99 Names with meanings'],rawatib:['Sunnah Rawatib','Rak’ah table — check what you prayed'],ruqyah:['Ruqyah','Ayahs and duas from the Quran and Sunnah'],duas:['Selected Duas & Khatm Dua','From the Quran and Hisn al-Muslim'],zakat:['Zakat Calculator','Gold nisab in all karats, and silver'],imsakiyah:['Ramadan Imsakiyah','Suhoor and Iftar for the whole month'],month:['Full Monthly Timetable','A printable, shareable table'],guides:['Step-by-Step Guides','Istikhara · Wudu · Ghusl · Tayammum · Umrah'],recommended:['Surahs for Special Times','Al-Kahf on Friday · Al-Mulk before sleep'],'hijri-age':['Your Age in Hijri','Your birth date and age in Hijri'],weekly:['Weekly Card','A summary of your week of worship as an image'],settings:['Settings','City · Adhan · Appearance · Backup']};
-    const TILES_EN={tasbih:['Tasbih','Count & remember'],qibla:['Qibla','Direction of the Kaaba'],names:['Names of Allah','The 99 Names'],ruqyah:['Ruqyah','Ayahs and duas'],zakat:['Zakat','Money calculator'],guides:['Guides','Wudu, Umrah…']};
-    const TITLES_EN={rawatib:'Sunnah Rawatib',ruqyah:'Ruqyah',duas:'Selected Duas',zakat:'Zakat Calculator',imsakiyah:'Ramadan Imsakiyah',guides:'Step-by-Step Guides',recommended:'Surahs for Special Times','hijri-age':'Your Age in Hijri'};
+    const TOOLS_EN={tasbih:['Digital Tasbih','Tap counter with vibration'],qibla:['Qibla','Compass and camera toward the Kaaba'],names:['The 99 Names of Allah','The 99 Names with meanings'],rawatib:['Sunnah Rawatib','Rak’ah table — check what you prayed'],ruqyah:['Ruqyah','Ayahs and duas from the Quran and Sunnah'],duas:['Selected Duas & Khatm Dua','From the Quran and Hisn al-Muslim'],zakat:['Zakat Calculator','Gold nisab in all karats, and silver'],imsakiyah:['Ramadan Imsakiyah','Suhoor and Iftar for the whole month'],month:['Full Monthly Timetable','A printable, shareable table'],calendar:['Hijri & Gregorian Calendar','The month in both calendars, with occasions'],guides:['Step-by-Step Guides','Istikhara · Wudu · Ghusl · Tayammum · Umrah · Hajj'],recommended:['Surahs for Special Times','Al-Kahf on Friday · Al-Mulk before sleep'],'hijri-age':['Your Age in Hijri','Your birth date and age in Hijri'],weekly:['Weekly Card','A summary of your week of worship as an image'],settings:['Settings','City · Adhan · Appearance · Backup']};
+    const TILES_EN={tasbih:['Tasbih','Count & remember'],qibla:['Qibla','Direction of the Kaaba'],names:['Names of Allah','The 99 Names'],ruqyah:['Ruqyah','Ayahs and duas'],zakat:['Zakat','Money calculator'],guides:['Guides','Wudu, Umrah, Hajj…']};
+    const TITLES_EN={rawatib:'Sunnah Rawatib',ruqyah:'Ruqyah',duas:'Selected Duas',zakat:'Zakat Calculator',imsakiyah:'Ramadan Imsakiyah',calendar:'Hijri & Gregorian Calendar',guides:'Step-by-Step Guides',recommended:'Surahs for Special Times','hijri-age':'Your Age in Hijri'};
     function renderMore(){
       const box=$('#more-list'); box.innerHTML='';
       for(const t of TOOLS){
@@ -1888,7 +1944,7 @@
       const homeTiles=[
         {id:'tasbih',icon:'📿',name:'السبحة',sub:'عدّ واذكر'},{id:'qibla',icon:'🧭',name:'القبلة',sub:'اتجاه الكعبة'},
         {id:'names',icon:'✨',name:'أسماء الله',sub:'الـ٩٩ اسماً'},{id:'ruqyah',icon:'🛡',name:'الرقية',sub:'آيات وأدعية'},
-        {id:'zakat',icon:'💰',name:'الزكاة',sub:'حاسبة المال'},{id:'guides',icon:'🧭',name:'الأدلة',sub:'وضوء وعمرة…'}
+        {id:'zakat',icon:'💰',name:'الزكاة',sub:'حاسبة المال'},{id:'guides',icon:'🧭',name:'الأدلة',sub:'وضوء وعمرة وحج…'}
       ];
       for(const t of homeTiles){
         const b=document.createElement('button'); b.className='tile'; b.dataset.tool=t.id;
@@ -1902,7 +1958,7 @@
       if(id==='names'){go('names');loadNames();return;} if(id==='settings'){go('settings');return;}
       if(id==='month'){openMonthTable();return;} if(id==='weekly'){weeklyCard();return;}
       go('tool');
-      const titles={rawatib:'السنن الرواتب',ruqyah:'الرقية الشرعية',duas:'أدعية مختارة',zakat:'حاسبة زكاة المال',imsakiyah:'إمساكية رمضان',guides:'أدلة خطوة بخطوة',recommended:'سور بأوقات مستحبة','hijri-age':'عمرك بالهجري'};
+      const titles={rawatib:'السنن الرواتب',ruqyah:'الرقية الشرعية',duas:'أدعية مختارة',zakat:'حاسبة زكاة المال',imsakiyah:'إمساكية رمضان',calendar:'التقويم الهجري والميلادي',guides:'أدلة خطوة بخطوة',recommended:'سور بأوقات مستحبة','hijri-age':'عمرك بالهجري'};
       $('#tool-title').textContent= isEn()? (TITLES_EN[id]||'Tool') : (titles[id]||'أداة');
       const body=$('#tool-body');
       if(id==='rawatib') renderRawatib(body);
@@ -1910,6 +1966,7 @@
       else if(id==='duas') renderDuas(body);
       else if(id==='zakat') renderZakat(body);
       else if(id==='imsakiyah') renderImsakiyah(body);
+      else if(id==='calendar') renderCalendar(body);
       else if(id==='guides') renderGuides(body);
       else if(id==='recommended') renderRecommended(body);
       else if(id==='hijri-age') renderHijriAge(body);
@@ -2182,7 +2239,7 @@
       const data=localMonthRows();
       let rows=data.map(d=>{ const isToday=d.date.gregorian.date===pad2(new Date().getDate())+'-'+pad2(new Date().getMonth()+1)+'-'+new Date().getFullYear();
         return '<tr'+(isToday?' class="today"':'')+'><td>'+esc(d.date.hijri.day)+' '+esc(isEn()? (timingsData? timingsData.hijri.month.en : '') : d.date.hijri.month.ar)+'</td><td>'+fmtTime(d.timings.Fajr)+'</td><td>'+fmtTime(d.timings.Sunrise)+'</td><td>'+fmtTime(d.timings.Dhuhr)+'</td><td>'+fmtTime(d.timings.Asr)+'</td><td>'+fmtTime(d.timings.Maghrib)+'</td><td>'+fmtTime(d.timings.Isha)+'</td></tr>'; }).join('');
-      body.innerHTML='<div class="card"><h3>'+(isEn()? ('Prayer times for '+cityLabel()+' — current month') : ('مواقيت '+cityLabel()+' — الشهر الحالي'))+'</h3><div style="overflow-x:auto"><table class="mtable"><tr><th>'+L('اليوم','Day')+'</th><th>'+L('الفجر','Fajr')+'</th><th>'+L('الشروق','Sunrise')+'</th><th>'+L('الظهر','Dhuhr')+'</th><th>'+L('العصر','Asr')+'</th><th>'+L('المغرب','Maghrib')+'</th><th>'+L('العشاء','Isha')+'</th></tr>'+rows+'</table></div><div class="btnrow" style="margin-top:10px"><button class="btn" data-copy-table>'+L('📋 نسخ الجدول نصاً للمشاركة','📋 Copy the table as text to share')+'</button></div></div>';
+      body.innerHTML='<div class="card"><h3>'+(isEn()? ('Prayer times for '+cityLabel()+' — current month') : ('مواقيت '+cityLabel()+' — الشهر الحالي'))+'</h3><div style="overflow-x:auto"><table class="mtable"><tr><th>'+L('اليوم','Day')+'</th><th>'+L('الفجر','Fajr')+'</th><th>'+L('الشروق','Sunrise')+'</th><th>'+L('الظهر','Dhuhr')+'</th><th>'+L('العصر','Asr')+'</th><th>'+L('المغرب','Maghrib')+'</th><th>'+L('العشاء','Isha')+'</th></tr>'+rows+'</table></div><div class="btnrow" style="margin-top:10px"><button class="btn" data-copy-table>'+L('📋 نسخ الجدول نصاً للمشاركة','📋 Copy the table as text to share')+'</button><button class="btn" data-print-table>'+L('🖨 طباعة الجدول','🖨 Print the table')+'</button></div></div>';
     }
     function renderImsakiyah(body){
       const hy=timingsData?+timingsData.hijri.year:1448;
@@ -2192,7 +2249,109 @@
       let rows=data.map(d=>'<tr><td>'+toAr(d.date.hijri.day)+L(' رمضان',' Ramadan')+'</td><td>'+esc(d.date.gregorian.day)+' '+esc(d.date.gregorian.month.en)+'</td><td>'+fmtTime(d.timings.Imsak)+'</td><td>'+fmtTime(d.timings.Fajr)+'</td><td>'+fmtTime(d.timings.Maghrib)+'</td></tr>').join('');
       body.innerHTML='<div class="card"><h3>'+(isEn()? ('Ramadan Imsakiyah '+year+' AH — '+cityLabel()) : ('إمساكية رمضان '+toAr(year)+' هـ — '+cityLabel()))+'</h3><div style="overflow-x:auto"><table class="mtable"><tr><th>'+L('اليوم','Day')+'</th><th>'+L('الميلادي','Gregorian')+'</th><th>'+L('الإمساك','Imsak')+'</th><th>'+L('الفجر','Fajr')+'</th><th>'+L('الفطار (المغرب)','Iftar (Maghrib)')+'</th></tr>'+rows+'</table></div><div class="btnrow" style="margin-top:10px"><button class="btn" data-copy-table>'+L('📋 نسخ الإمساكية نصاً للمشاركة','📋 Copy the Imsakiyah as text to share')+'</button></div></div>';
     }
+    /* ----- التقويم الهجري والميلادي ----- */
+    function occasionFor(h){
+      const d=h.day, m=h.monthNum;
+      if(m===1&&d===1) return L('رأس السنة الهجرية','Islamic New Year');
+      if(m===1&&d===9) return L('تاسوعاء','Tasua');
+      if(m===1&&d===10) return L('عاشوراء','Ashura');
+      if(m===3&&d===12) return L('المولد النبوي','The Prophet’s Birthday (Mawlid)');
+      if(m===7&&d===27) return L('الإسراء والمعراج','Al-Isra wal-Mi’raj');
+      if(m===8&&d===15) return L('ليلة النصف من شعبان','The Night of Mid-Sha’ban');
+      if(m===9&&d===1) return L('أول أيام رمضان','First day of Ramadan');
+      if(m===9&&d===27) return L('ليلة ٢٧ — تُتحرّى فيها ليلة القدر','Night of the 27th — Laylat al-Qadr is sought in it');
+      if(m===10&&d>=1&&d<=3) return L('عيد الفطر','Eid al-Fitr');
+      if(m===12&&d===9) return L('يوم عرفة','Day of Arafah');
+      if(m===12&&d===10) return L('عيد الأضحى','Eid al-Adha');
+      if(m===12&&d>=11&&d<=13) return L('أيام التشريق','Days of Tashriq');
+      return null;
+    }
+    function isWhiteDay(h){ return h.monthNum!==9&&[13,14,15].includes(h.day); }
+    let calCursor=null;
+    function renderCalendar(body){
+      if(!calCursor){ calCursor=new Date(); calCursor.setDate(1); calCursor.setHours(12,0,0,0); }
+      const y=calCursor.getFullYear(), mo=calCursor.getMonth();
+      const first=new Date(y,mo,1,12);
+      const startOffset=(first.getDay()+1)%7; /* الأسبوع يبدأ بالسبت */
+      const startDate=new Date(y,mo,1-startOffset,12);
+      const today=new Date(); today.setHours(12,0,0,0);
+      const monthName=new Intl.DateTimeFormat(isEn()?'en-US':'ar-EG',{month:'long',year:'numeric'}).format(first);
+      const hFirst=hijriOf(first), hLast=hijriOf(new Date(y,mo+1,0,12));
+      const hijriRange=isEn()? (hFirst.monthNameEn+' '+hFirst.year+' AH'+(hLast.monthNum!==hFirst.monthNum? ' – '+hLast.monthNameEn+' '+hLast.year+' AH':'')) : (hFirst.monthName+' '+toAr(hFirst.year)+' هـ'+(hLast.monthNum!==hFirst.monthNum? ' – '+hLast.monthName+' '+toAr(hLast.year)+' هـ':''));
+      let cells=''; const occList=[];
+      for(let i=0;i<42;i++){
+        const d=new Date(startDate.getTime()+i*86400000); const h=hijriOf(d);
+        const occ=occasionFor(h), white=isWhiteDay(h);
+        const isToday=d.getTime()===today.getTime(), dim=d.getMonth()!==mo;
+        if(!dim&&occ) occList.push({g:d.getDate(),h:h,occ:occ});
+        cells+='<div class="cal-cell'+(dim?' dim':'')+(isToday?' today':'')+'" data-cal-day="'+d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate()+'"><div class="cg">'+(isEn()? d.getDate() : toAr(d.getDate()))+'</div><div class="ch">'+(isEn()? h.day : toAr(h.day))+' '+(isEn()? h.monthNameEn : h.monthName)+((h.day===1||i===0)? ' '+(isEn()? h.year+' AH' : toAr(h.year)+' هـ'):'')+'</div>'+(occ? '<div class="co">'+occ+'</div>':'')+(white? '<div class="cwd"></div>':'')+'</div>';
+      }
+      const heads=isEn()? ['Sat','Sun','Mon','Tue','Wed','Thu','Fri'] : ['السبت','الأحد','الاثنين','الثلاثاء','الأربعاء','الخميس','الجمعة'];
+      body.innerHTML='<div class="card"><h3>🗓️ '+esc(monthName)+'</h3><p class="muted small">'+hijriRange+'</p>'+
+        '<div class="btnrow" style="margin-bottom:10px"><button class="btn small" id="cal-prev">'+L('‹ الشهر السابق','‹ Previous month')+'</button><button class="btn small" id="cal-today">'+L('اليوم','Today')+'</button><button class="btn small" id="cal-next">'+L('الشهر التالي ›','Next month ›')+'</button></div>'+
+        '<div class="cal-grid">'+heads.map(x=>'<div class="cal-head">'+x+'</div>').join('')+cells+'</div>'+
+        '<p class="muted small" style="margin-top:8px">'+L('النقطة الذهبية = يوم من الأيام البيض (١٣ و١٤ و١٥) التي يُستحب صيامها. دوس على أي يوم لعرض تاريخه بالتقويمين ومناسبته.','The gold dot marks a White Day (13, 14, 15) whose fasting is recommended. Tap any day to see its date in both calendars and its occasion.')+'</p>'+
+        '<div id="cal-detail"></div></div>'+
+        (occList.length? '<div class="card"><h3>'+L('مناسبات هذا الشهر','Occasions this month')+'</h3>'+occList.map(o=>'<div class="list-row"><span class="grow"><b>'+o.occ+'</b></span><span class="muted small">'+(isEn()? (o.g+' '+new Intl.DateTimeFormat('en-US',{month:'long'}).format(calCursor)+' — '+o.h.day+' '+o.h.monthNameEn) : (toAr(o.g)+' '+new Intl.DateTimeFormat('ar-EG',{month:'long'}).format(calCursor)+' — '+toAr(o.h.day)+' '+o.h.monthName))+'</span></div>').join('')+'</div>' : '');
+      $('#cal-prev').addEventListener('click',()=>{ calCursor=new Date(y,mo-1,1,12); renderCalendar(body); });
+      $('#cal-next').addEventListener('click',()=>{ calCursor=new Date(y,mo+1,1,12); renderCalendar(body); });
+      $('#cal-today').addEventListener('click',()=>{ calCursor=new Date(); calCursor.setDate(1); renderCalendar(body); });
+      body.querySelectorAll('[data-cal-day]').forEach(c=>c.addEventListener('click',()=>{
+        const p=c.dataset.calDay.split('-').map(Number); const d=new Date(p[0],p[1]-1,p[2],12); const h=hijriOf(d); const occ=occasionFor(h);
+        $('#cal-detail').innerHTML='<div class="alert-card" style="margin-top:10px">📅 <b>'+(isEn()? d.toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'long',year:'numeric'}) : d.toLocaleDateString('ar-EG',{weekday:'long',day:'numeric',month:'long',year:'numeric'}))+'</b> — '+(isEn()? (h.weekdayEn+', '+h.day+' '+h.monthNameEn+' '+h.year+' AH') : (h.weekday+'، '+toAr(h.day)+' '+h.monthName+' '+toAr(h.year)+' هـ'))+(occ? '<br>🌟 '+occ : '')+(isWhiteDay(h)? '<br>📿 '+L('من الأيام البيض — صيامه سُنّة.','One of the White Days — fasting it is Sunnah.') : '')+'</div>';
+      }));
+    }
     /* ----- الأدلة ----- */
+    function hisnSection(id){
+      const ADX=window.MSHK_ADHKAR; if(!ADX||!ADX.cats||!ADX.cats[id]) return null;
+      const c=ADX.cats[id];
+      return { title:c.t, items:c.items.map(x=>String(x[0]).replace(/\s+/g,' ').trim()) };
+    }
+    function hisnInlineHTML(ids, en){
+      let inner='';
+      for(const id of ids){ const s=hisnSection(id); if(!s){ inner+='<div class="alert-card" style="margin-top:12px">⚠️ '+(en? ('Section '+id+' of Hisn al-Muslim could not be loaded — its text is missing from the app data. Please open it from the Adhkar page instead.') : ('تعذّر تحميل القسم '+toAr(id)+' من حصن المسلم — نصّه غير موجود في بيانات التطبيق. افتحه من صفحة الأذكار بدلاً من ذلك.'))+'</div>'; continue; }
+        inner+='<div style="margin-top:12px"><b>'+esc(s.title)+'</b>'+s.items.map(t=>'<p dir="rtl" style="font-family:\'Amiri Quran\',serif;font-size:1.15rem;line-height:2;text-align:right;margin:6px 0">'+esc(t)+'</p>').join('')+'<div class="btnrow"><button class="btn small" data-ruqyah-hisn="'+id+'">'+(en? '📿 Open in Adhkar with the counter' : '📿 افتح في الأذكار مع العدّاد')+'</button></div></div>'; }
+      return inner;
+    }
+    function umrahDuasInner(en){
+      return '<div style="margin-top:10px;border-top:1px solid var(--line);padding-top:6px"><b>'+(en? 'The duas in full — from Hisn al-Muslim (sections 115–118):' : 'الأدعية بالنص الكامل — من حصن المسلم (الأقسام ١١٥–١١٨):')+'</b>'+
+        '<p class="muted small">'+(en? 'The Talbiyah, the takbir at the Black Stone corner, the dua between the Yemeni Corner and the Black Stone during Tawaf, and the dua when standing on As-Safa and Al-Marwah:' : 'التلبية، والتكبير عند الركن الأسود، والدعاء بين الركن اليماني والحجر الأسود أثناء الطواف، ودعاء الوقوف على الصفا والمروة:')+'</p>'+
+        hisnInlineHTML([115,116,117,118], en)+'</div>';
+    }
+    function hajjTypesHTML(en){
+      const items=en? [
+        '<b>Tamattu’ (the most common):</b> enter ihram for Umrah alone in the months of Hajj, saying “Labbayk Umrah”; perform Umrah, then exit ihram completely (tahallul). On the 8th of Dhul-Hijjah enter ihram for Hajj from where you are in Makkah, saying “Labbayk Hajj”. A hady (sacrifice) is obligatory for the mutamatti’; whoever cannot find one fasts three days during Hajj and seven when he returns (Al-Baqarah 196). He performs two sa’is: the Umrah sa’i and a new sa’i for Hajj.',
+        '<b>Qiran:</b> enter ihram for Umrah and Hajj together with a single ihram, saying “Labbayk Umrah wa Hajj”; he remains in ihram without exiting it until the Day of Sacrifice. A hady is obligatory for the qarin as well, and — according to the majority of scholars — one sa’i suffices him for both Hajj and Umrah.',
+        '<b>Ifrad:</b> enter ihram for Hajj alone, saying “Labbayk Hajj”, and perform the rites of Hajj only; no hady is obligatory for the mufrid (it is voluntary if he wishes), and he has a single sa’i for Hajj.'
+      ] : [
+        '<b>التمتع (وهو الأشهر):</b> يُحرم بالعمرة وحدها في أشهر الحج قائلاً: «لبيك عمرة»، فيؤدي العمرة ثم يتحلّل منها تحلّلاً كاملاً. وفي يوم التروية (٨ ذي الحجة) يُحرم بالحج من مكانه بمكة قائلاً: «لبيك حجًّا». والهدي واجب على المتمتّع؛ فمن لم يجده صام ثلاثة أيام في الحج وسبعة إذا رجع (البقرة ١٩٦). وللمتمتّع سعيان: سعي العمرة وسعي جديد للحج.',
+        '<b>القِران:</b> يُحرم بالعمرة والحج معاً بإحرام واحد قائلاً: «لبيك عمرة وحجًّا»، ويبقى على إحرامه لا يتحلّل حتى يوم النحر. والهدي واجب على القارن أيضاً، ويكفيه عند جمهور العلماء سعي واحد للحج والعمرة.',
+        '<b>الإفراد:</b> يُحرم بالحج وحده قائلاً: «لبيك حجًّا»، فيؤدي مناسك الحج فقط؛ ولا هدي واجب على المفرد (إن أهدى فتطوّع)، وله سعي واحد للحج.'
+      ];
+      return '<div class="card"><h3>'+(en? 'The Three Types of Hajj (Nusuk)' : 'أنواع الحج الثلاثة (النسك)')+'</h3><ol style="margin:0;padding-inline-start:22px;line-height:2">'+items.map(i=>'<li>'+i+'</li>').join('')+'</ol></div>';
+    }
+    function hajjStepsHTML(en){
+      const items=en? [
+        '<b>Day 8 — the Day of Tarwiyah:</b> the mutamatti’ enters ihram for Hajj from where he is; the qarin and the mufrid are already in their ihram from the miqat. All go out to Mina, pray Dhuhr, Asr, Maghrib and Isha there shortened, each in its time, stay the night in Mina and pray Fajr.',
+        '<b>Day 9 — the Day of Arafah:</b> after sunrise, proceed to Arafah; pray Dhuhr and Asr combined (in the time of Dhuhr) and shortened, and stand at Arafah — standing there is the greatest pillar of Hajj — in dhikr and dua until sunset.',
+        '<b>The night of the 10th — Muzdalifah:</b> after sunset, move calmly to Muzdalifah; pray Maghrib and Isha combined and shortened, stay the night, pray Fajr, remember Allah at Al-Mash’ar Al-Haram, and pick up the stoning pebbles (49 for whoever makes haste in two days, 70 for whoever completes them).',
+        '<b>Day 10 — the Day of Sacrifice:</b> stone Jamrat al-Aqabah al-Kubra with seven pebbles, saying the takbir with each pebble; then slaughter the hady (obligatory for the mutamatti’ and the qarin, voluntary for the mufrid); then shave the head or trim — shaving is better for men — and the first tahallul is attained.',
+        '<b>Tawaf al-Ifadah:</b> go to Makkah and circle the Kaaba seven times (Tawaf al-Ifadah, a pillar), then perform Sa’i between As-Safa and Al-Marwah seven laps (a new sa’i for the mutamatti’; one sa’i suffices the qarin and the mufrid, as above), then return to Mina to spend the nights of Tashriq there.',
+        '<b>Days 11–12 — the Days of Tashriq:</b> stone the three jamarat each day after the sun passes its zenith: the smallest, then the middle, then Jamrat al-Aqabah — seven pebbles for each jamrah, with takbir at every pebble. Whoever wishes to make haste in two days leaves Mina on the 12th before sunset.',
+        '<b>Day 13:</b> whoever stays behind stones the three jamarat after the zenith, like the two days before. Then <b>Tawaf al-Wada’ (the Farewell Tawaf):</b> the last thing the pilgrim does before leaving Makkah — circling the House seven times, so that his last covenant is with the House.'
+      ] : [
+        '<b>اليوم الثامن (يوم التروية):</b> يُحرم المتمتّع بالحج من مكانه الذي هو فيه، أما القارن والمفرد فهما على إحرامهما من الميقات. ويخرج الجميع إلى منى، فيصلّون بها الظهر والعصر والمغرب والعشاء قصراً كلٌّ في وقتها، ويبيتون بها ويصلّون الفجر.',
+        '<b>اليوم التاسع (يوم عرفة):</b> بعد طلوع الشمس يتوجّه إلى عرفة، فيصلّي الظهر والعصر جمع تقديم وقصراً، ويقف بعرفة — والوقوف بها ركن الحج الأعظم — يكثر من الذكر والدعاء حتى تغرب الشمس.',
+        '<b>ليلة العاشر (مزدلفة):</b> بعد غروب الشمس يفيض إلى مزدلفة بسكينة ووقار، فيصلّي المغرب والعشاء جمعاً وقصراً، ويبيت بها ويصلّي الفجر، ويذكر الله عند المشعر الحرام، ويلتقط حصى الجمار (٤٩ حصاة لمن تعجّل في يومين، و٧٠ لمن أتمّ الأيام).',
+        '<b>اليوم العاشر (يوم النحر):</b> يرمي جمرة العقبة الكبرى بسبع حصيّات، يكبّر مع كل حصاة، ثم يذبح الهدي (واجب على المتمتّع والقارن، وتطوّع من المفرد)، ثم يحلق رأسه أو يقصّر — والحلق أفضل للرجال — فيتحقّق التحلّل الأول.',
+        '<b>طواف الإفاضة:</b> يذهب إلى مكة فيطوف بالبيت سبعة أشواط (وهو ركن)، ثم يسعى بين الصفا والمروة سبعة أشواط (سعي جديد للمتمتّع، ويكفي القارنَ والمفردَ سعيٌ واحد كما تقدّم)، ثم يعود إلى منى للمبيت بها ليالي التشريق.',
+        '<b>اليومان الحادي عشر والثاني عشر (أيام التشريق):</b> يرمي الجمرات الثلاث كل يوم بعد زوال الشمس: الصغرى ثم الوسطى ثم جمرة العقبة، سبع حصيّات لكل جمرة يكبّر مع كل حصاة. ويجوز التعجّل في يومين: أن يخرج من منى في اليوم الثاني عشر قبل غروب الشمس.',
+        '<b>اليوم الثالث عشر:</b> من تأخّر رمى الجمرات الثلاث بعد الزوال كاليومين قبله. ثم <b>طواف الوداع:</b> آخر ما يفعله الحاج قبل مغادرة مكة، يطوف بالبيت سبعة أشواط ليكون آخر عهده بالبيت.'
+      ];
+      return '<div class="card"><h3>'+(en? 'Hajj Step by Step (Days 8–13 of Dhul-Hijjah)' : 'الحج خطوة بخطوة (أيام ٨–١٣ ذي الحجة)')+'</h3><ol style="margin:0;padding-inline-start:22px;line-height:2">'+items.map(i=>'<li>'+i+'</li>').join('')+'</ol>'+
+        '<p class="muted small">'+(en? 'The duas of each station are in Hisn al-Muslim:' : 'أدعية كل موقف موجودة في حصن المسلم:')+'</p>'+
+        '<div class="btnrow"><button class="btn small" data-ruqyah-hisn="115">'+(en? 'Talbiyah (115)' : 'التلبية (١١٥)')+'</button><button class="btn small" data-ruqyah-hisn="119">'+(en? 'Dua of Arafah (119)' : 'دعاء يوم عرفة (١١٩)')+'</button><button class="btn small" data-ruqyah-hisn="120">'+(en? 'At Al-Mash’ar Al-Haram (120)' : 'عند المشعر الحرام (١٢٠)')+'</button><button class="btn small" data-ruqyah-hisn="121">'+(en? 'Takbir when stoning (121)' : 'التكبير عند الرمي (١٢١)')+'</button><button class="btn small" data-ruqyah-hisn="118">'+(en? 'On As-Safa & Al-Marwah (118)' : 'على الصفا والمروة (١١٨)')+'</button></div></div>';
+    }
     function renderGuides(body){
       const en=isEn();
       const step=(t,items)=>'<div class="card"><h3>'+t+'</h3><ol style="margin:0;padding-inline-start:22px;line-height:2">'+items.map(i=>'<li>'+i+'</li>').join('')+'</ol></div>';
@@ -2204,7 +2363,7 @@
         step(en? 'Wudu Step by Step' : 'الوضوء خطوة بخطوة', en? ['Intention, and say Bismillah.','Wash the hands three times.','Rinse the mouth and nose three times.','Wash the face three times.','Wash the arms up to the elbows three times (start with the right).','Wipe the head once, and the ears.','Wash the feet up to the ankles three times (start with the right).','Recite the dua after wudu from the “Dhikr after finishing wudu” section.'] : ['النية وبسم الله.','غسل الكفين ثلاثاً.','المضمضة والاستنشاق ثلاثاً.','غسل الوجه ثلاثاً.','غسل اليدين إلى المرفقين ثلاثاً (ابدأ باليمنى).','مسح الرأس مرة والأذنين.','غسل الرجلين إلى الكعبين ثلاثاً (ابدأ باليمنى).','الدعاء بعد الوضوء من قسم «الذكر بعد الفراغ من الوضوء».'])+
         step(en? 'Ghusl Step by Step' : 'الغسل خطوة بخطوة', en? ['Intention, then wash the hands and the private parts.','Perform the wudu of prayer (the feet may be delayed).','Pour water over the head three times until it reaches the roots of the hair.','Pour water over the right side, then the left, then the rest of the body.','Wash the feet at the end.'] : ['النية، ثم غسل الكفين والفرج.','توضّأ وضوء الصلاة (ويمكن تأخير القدمين).','صبّ الماء على الرأس ثلاثاً حتى يصل لأصول الشعر.','إفاضة الماء على الشق الأيمن ثم الأيسر ثم سائر البدن.','غسل القدمين في النهاية.'])+
         step(en? 'Tayammum (when water is absent or cannot be used)' : 'التيمم (عند فقد الماء أو تعذّر استعماله)', en? ['Intention.','Strike the pure earth (or what rises on the face of the earth) once.','Blow on the palms and wipe the whole face.','Wipe the back of the right hand with the left, and the back of the left with the right.'] : ['النية.','ضربة واحدة على التراب الطاهر أو ما يصعد على وجه الأرض.','نفخ الكفين ومسح الوجه كله.','مسح ظهر الكف اليمنى باليسرى وظهر اليسرى باليمنى.'])+
-        step(en? 'Umrah Step by Step' : 'العمرة خطوة بخطوة', en? ['Ihram from the miqat: bathe, wear the ihram garments (for men), and intend Umrah saying “Labbayk Umrah”, then begin the Talbiyah.','Enter Al-Masjid Al-Haram and perform Tawaf around the Kaaba for 7 circuits starting from the Black Stone, with idtiba’ and ramal for men in the first three.','Pray two rak’ahs behind Maqam Ibrahim (or anywhere in the Haram).','Perform Sa’i between As-Safa and Al-Marwah for 7 laps, starting at As-Safa.','Shave or trim the hair — with that the Umrah is complete.','The duas of Tawaf, Sa’i and standing on As-Safa and Al-Marwah are in the Hisn al-Muslim sections (115–121) on the Adhkar page.'] : ['الإحرام من الميقات: اغتسل، ولبس الإحرام (للرجل)، ونوى العمرة قائلاً: لبيك عمرة، ثم التلبية.','دخول المسجد الحرام والطواف حول الكعبة ٧ أشواط يبدأ من الحجر الأسود، مع الاضطباع والرمل للرجل في أول ثلاثة.','صلاة ركعتين خلف مقام إبراهيم (أو أي مكان بالحرم).','السعي بين الصفا والمروة ٧ أشواط يبدأ بالصفا.','الحلق أو التقصير — وبذلك تتم العمرة.','أدعية الطواف والسعي والوقوف على الصفا والمروة موجودة في أقسام حصن المسلم (١١٥–١٢١) في صفحة الأذكار.']);
+        step(en? 'Umrah Step by Step' : 'العمرة خطوة بخطوة', en? ['Ihram from the miqat: bathe, wear the ihram garments (for men), and intend Umrah saying “Labbayk Umrah”, then begin the Talbiyah.','Enter Al-Masjid Al-Haram and perform Tawaf around the Kaaba for 7 circuits starting from the Black Stone, with idtiba’ and ramal for men in the first three.','Pray two rak’ahs behind Maqam Ibrahim (or anywhere in the Haram).','Perform Sa’i between As-Safa and Al-Marwah for 7 laps, starting at As-Safa.','Shave or trim the hair — with that the Umrah is complete.'] : ['الإحرام من الميقات: اغتسل، ولبس الإحرام (للرجل)، ونوى العمرة قائلاً: لبيك عمرة، ثم التلبية.','دخول المسجد الحرام والطواف حول الكعبة ٧ أشواط يبدأ من الحجر الأسود، مع الاضطباع والرمل للرجل في أول ثلاثة.','صلاة ركعتين خلف مقام إبراهيم (أو أي مكان بالحرم).','السعي بين الصفا والمروة ٧ أشواط يبدأ بالصفا.','الحلق أو التقصير — وبذلك تتم العمرة.']).replace('</ol></div>','</ol>'+umrahDuasInner(en)+'</div>') + hajjTypesHTML(en) + hajjStepsHTML(en);
     }
     /* ----- سور مستحبة ----- */
     function renderRecommended(body){
@@ -2298,6 +2457,14 @@
       if(v==='auto') document.documentElement.removeAttribute('data-theme'); else document.documentElement.dataset.theme=v;
       $$('#theme-seg button').forEach(b=>b.classList.toggle('active',b.dataset.themeVal===v)); syncThemeToggle(); syncNightReadBtn(); }
     $('#theme-toggle').addEventListener('click',()=>{ const next=effectiveTheme()==='dark'?'light':'dark'; setTheme(next); toast(next==='dark'? L('الوضع الليلي 🌙','Dark mode 🌙') : L('الوضع النهاري ☀️','Light mode ☀️')); });
+    function renderTravelCard(){
+      const card=$('#travel-qasr-card'); if(!card) return;
+      if(!S.travel){ card.style.display='none'; card.innerHTML=''; return; }
+      card.style.display='block';
+      card.innerHTML='🧳 <b>'+L('أنت مسافر — رخصة القصر والجمع','You are travelling — the concession of shortening and combining')+'</b><br>'+
+        L('يجوز لك قصر الصلاة الرباعية (الظهر والعصر والعشاء) إلى ركعتين، والجمع بين الظهر والعصر في وقت إحداهما، وبين المغرب والعشاء كذلك — عند جمهور العلماء إذا بلغ سفرك مسافة القصر (أربعة بُرُد، نحو ٨٠ كيلومتراً) ولم تنوِ الإقامة أربعة أيام فأكثر في مكان واحد.','You may shorten the four-rak’ah prayers (Dhuhr, Asr and Isha) to two rak’ahs, and combine Dhuhr with Asr in the time of either of them, and Maghrib with Isha likewise — according to the majority of scholars, when your journey reaches the distance of shortening (four burud, about 80 km) and you do not intend to stay four days or more in one place.')+
+        '<div class="btnrow" style="margin-top:8px"><button class="btn small" data-ruqyah-hisn="96">🤲 '+L('دعاء السفر (حصن المسلم)','Dua for Travel (Hisn al-Muslim)')+'</button><button class="btn small" data-ruqyah-hisn="100">🤲 '+L('دعاء المسافر للمقيم','The traveller’s dua for the resident')+'</button></div>';
+    }
     function renderSettings(){
       const cs=$('#set-city'); cs.innerHTML=CITIES.map((c,i)=>'<option value="'+i+'">'+(isEn()? CITY_EN[i] : c.name)+'</option>').join('')+(S.coords?'<option value="-1">'+L('موقعي الحالي (GPS)','My current location (GPS)')+'</option>':'');
       cs.value=S.coords?-1:S.cityIdx;
@@ -2306,14 +2473,16 @@
       const pp=$('#per-prayer-voices');
       pp.innerHTML=PRAYERS.filter(p=>!p.noTrack).map(p=>'<label class="flabel">'+pname(p)+'</label><select data-ppv="'+p.key+'"><option value="">'+L('نفس الصوت الأساسي','Same as main voice')+'</option>'+ADHAN_VOICES.map(v=>'<option value="'+v.id+'"'+(S.perPrayer[p.key]===v.id?' selected':'')+'>'+vname(v)+'</option>').join('')+'</select>').join('');
       pp.querySelectorAll('[data-ppv]').forEach(sel=>sel.addEventListener('change',()=>{ S.perPrayer[sel.dataset.ppv]=sel.value||undefined; saveSettings(); }));
-      $('#set-adhan-on').checked=S.adhanOn; $('#set-prealert').checked=S.preAlert; $('#set-hourly').checked=S.hourlyDhikr; $('#set-witr').checked=S.witrReminder; $('#set-travel').checked=S.travel;
+      $('#set-adhan-on').checked=S.adhanOn; $('#set-prealert').checked=S.preAlert; $('#set-hourly').checked=S.hourlyDhikr; $('#set-witr').checked=S.witrReminder; $('#set-travel').checked=S.travel; const fs=$('#set-fasting'); if(fs) fs.checked=S.fastingAlerts!==false;
+      renderTravelCard();
       setTheme(S.theme||'auto');
     }
     $('#set-city').addEventListener('change',e=>{ const v=+e.target.value; if(v>=0){ S.cityIdx=v; S.coords=null; saveSettings(); loadTimings(); } });
     $('#set-school').addEventListener('change',e=>{ S.school=+e.target.value; saveSettings(); store.del('timings:'+todayKey()); loadTimings(); toast(L('اتغيّر مذهب حساب العصر','The Asr calculation school was changed')); });
     $('#set-iqamah').addEventListener('change',e=>{ S.iqamah=+e.target.value; saveSettings(); });
     $('#set-voice').addEventListener('change',e=>{ S.voice=e.target.value; saveSettings(); });
-    $('#set-travel').addEventListener('change',e=>{ S.travel=e.target.checked; saveSettings(); if(S.travel) locateMe(); });
+    $('#set-travel').addEventListener('change',e=>{ S.travel=e.target.checked; saveSettings(); renderTravelCard(); renderAlerts(); if(S.travel){ locateMe(); toast(L('وضع السفر مفعّل — بطاقة تذكير بقصر الصلاة والجمع ظهرت في الإعدادات والرئيسية','Travel mode on — the shortening-and-combining reminder card now shows in Settings and on Home')); } });
+    $('#set-fasting').addEventListener('change',e=>{ S.fastingAlerts=e.target.checked; saveSettings(); renderAlerts(); toast(S.fastingAlerts? L('تنبيهات الصيام والمناسبات مفعّلة','Fasting & occasion alerts on') : L('تنبيهات الصيام والمناسبات متوقفة','Fasting & occasion alerts off')); });
     $('#set-geolocate').addEventListener('click',()=>locateMe());
     $('#voice-test').addEventListener('click',()=>{ const v=voiceById(S.voice); playAudio(v.url,L('تجربة صوت المؤذن','Muezzin voice test'),vname(v)); });
     $('#voice-stop').addEventListener('click',stopAudio);
@@ -2389,6 +2558,13 @@
       const text=Array.from(tbl.rows).map(r=>Array.from(r.cells).map(c=>c.textContent.trim()).join(' | ')).join('\n');
       if(navigator.clipboard&&navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(()=>toast(L('اتنسخ الجدول — الصقه في أي مكان للمشاركة','Table copied — paste it anywhere to share'))).catch(()=>toast(L('تعذّر النسخ','Copy failed')));
       else toast(L('المتصفح لا يدعم النسخ التلقائي','This browser does not support automatic copying')); });
+    document.addEventListener('click',e=>{ const b=e.target.closest('[data-print-table]'); if(!b) return;
+      document.body.classList.add('print-mode'); const px=$('#print-exit'); if(px) px.classList.remove('hidden');
+      window.scrollTo(0,0);
+      toast(L('بيفتح نافذة الطباعة دلوقتي — الجدول بس هيتطبع، ودوس «خروج من وضع الطباعة» للرجوع','Opening the print dialog now — only the table will print; tap “Exit print mode” to go back'));
+      setTimeout(()=>{ try{ window.print(); }catch(err){} },350); });
+    const printExitBtn=$('#print-exit');
+    if(printExitBtn) printExitBtn.addEventListener('click',()=>{ document.body.classList.remove('print-mode'); printExitBtn.classList.add('hidden'); });
     /* ================== تثبيت التطبيق (PWA) ================== */
     let deferredInstall=null;
     const isStandalone=()=>{ try{ return window.matchMedia('(display-mode: standalone)').matches||window.navigator.standalone===true; }catch(e){ return false; } };
