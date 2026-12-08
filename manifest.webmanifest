@@ -9,8 +9,8 @@
   "scope": "./",
   "display": "standalone",
   "orientation": "portrait",
-  "background_color": "#0f5f4c",
-  "theme_color": "#0f5f4c",
+  "background_color": "#0e5548",
+  "theme_color": "#0e5548",
   "categories": [
     "lifestyle",
     "education",
