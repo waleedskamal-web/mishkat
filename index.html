@@ -3039,5 +3039,76 @@ setTimeout(function(){if(sp.parentNode)sp.remove();},4500);
   }catch(e){ if(window.console) console.warn('ghayth phase1',e); }
 })();
 </script>
+<!-- ===== Ghayth-style redesign Phase 2: prayer + adhkar ===== -->
+<style id="ghayth-style2">
+  .prayer-row{display:flex;align-items:center;gap:10px;padding:13px 14px;border-radius:18px;margin:8px 0;background:linear-gradient(140deg,#ffffff,#eef6f1);border:1px solid rgba(15,91,78,.08)}
+  .prayer-row.next{background:linear-gradient(140deg,#e3efeb,#cfe8dc);border-color:rgba(15,91,78,.25)}
+  .prayer-row .pname{font-weight:800;flex:1}
+  .prayer-row .ptime{font-weight:700;color:var(--green,#0f5b4e)}
+  .done-check{width:40px;height:40px;border-radius:50%;border:2px solid rgba(15,91,78,.35);background:#fff;color:transparent;font-size:1.05rem;cursor:pointer;flex:none}
+  .prayer-row.done .done-check{background:var(--green,#0f5b4e);border-color:var(--green,#0f5b4e);color:#fff}
+  .prayer-row.done .pname{opacity:.65}
+  #adhkar-cats .list-row{width:100%;text-align:start;border:1px solid rgba(15,91,78,.08);margin:8px 0;padding:16px;border-radius:20px;cursor:pointer;font:inherit;color:inherit;display:flex;align-items:center;gap:10px}
+  #adhkar-search{width:100%;padding:13px 16px;border-radius:18px;border:1px solid rgba(15,91,78,.15);background:#fff;font:inherit;margin:10px 0}
+</style>
+<script id="ghayth-phase2">
+(function(){
+  try{
+    /* Privacy note under prayer list */
+    var list=document.getElementById('prayer-list');
+    if(list && !document.getElementById('prayed-privacy')){
+      var note=document.createElement('p');
+      note.id='prayed-privacy'; note.className='muted small'; note.style.marginTop='10px';
+      note.textContent='علّم على الصلاة بعد أن تصلّيها، ويُفعَّل زرها حين يدخل وقتها. لا يرى هذا أحد غيرك.';
+      list.parentNode.insertBefore(note, list.nextSibling);
+    }
+    /* Adhkar search + gradient cards + timing subtitles */
+    var cats=document.getElementById('adhkar-cats');
+    if(cats && !document.getElementById('adhkar-search')){
+      var input=document.createElement('input');
+      input.id='adhkar-search'; input.type='search'; input.placeholder='ابحث في الأذكار…';
+      cats.parentNode.insertBefore(input, cats);
+      input.addEventListener('input',function(){
+        var q=input.value.trim();
+        cats.querySelectorAll('.list-row').forEach(function(r){
+          r.style.display=(!q || r.textContent.indexOf(q)>-1)?'':'none';
+        });
+      });
+    }
+    var TIMING=[
+      ['الصباح','من بعد الفجر إلى طلوع الشمس'],['المساء','من بعد العصر إلى غروب الشمس'],
+      ['النوم','تُقال قبل النوم'],['الاستيقاظ','عند الاستيقاظ من النوم'],
+      ['بعد الصلاة','بعد كل صلاة مكتوبة'],['الهم والحزن','وقت الضيق والحزن والقلق'],
+      ['الكرب','وقت الضيق والقلق'],['الاستغفار والتوبة','باب الرزق وراحة القلب'],
+      ['السفر','الركوب والنزول والرجوع'],['المطر','حين ينزل الغيث'],
+      ['المرض','عند المرض وزيارة المريض'],['المصيبة','عند المصيبة والتعزية']
+    ];
+    var TINTS=['linear-gradient(140deg,#ffffff,#e3efeb)','linear-gradient(140deg,#ffffff,#f6f1e6)',
+               'linear-gradient(140deg,#ffffff,#e8f0ea)','linear-gradient(140deg,#ffffff,#eef3ee)'];
+    function styleCats(){
+      if(!cats) return;
+      cats.querySelectorAll('.list-row').forEach(function(r,i){
+        r.style.background=TINTS[i%TINTS.length];
+        if(r.dataset.ghSub) return;
+        var grow=r.querySelector('.grow'); if(!grow) return;
+        if(grow.querySelector('.muted')) { r.dataset.ghSub='1'; return; }
+        var name=grow.textContent.trim();
+        for(var j=0;j<TIMING.length;j++){
+          if(name.indexOf(TIMING[j][0])>-1){
+            var sub=document.createElement('span');
+            sub.className='muted small'; sub.style.display='block'; sub.textContent=TIMING[j][1];
+            grow.appendChild(sub); break;
+          }
+        }
+        r.dataset.ghSub='1';
+      });
+    }
+    styleCats();
+    if(cats && window.MutationObserver){
+      new MutationObserver(function(){ styleCats(); }).observe(cats,{childList:true});
+    }
+  }catch(e){ if(window.console) console.warn('ghayth phase2',e); }
+})();
+</script>
 </body>
 </html>
