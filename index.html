@@ -3110,5 +3110,161 @@ setTimeout(function(){if(sp.parentNode)sp.remove();},4500);
   }catch(e){ if(window.console) console.warn('ghayth phase2',e); }
 })();
 </script>
+<!-- ===== Ghayth-style redesign Phase 3: sections + settings ===== -->
+<style id="ghayth-style3">
+  #sections-search{width:100%;padding:13px 16px;border-radius:18px;border:1px solid rgba(15,91,78,.15);background:#fff;font:inherit;margin:10px 0}
+  .sec-group{margin:16px 0}
+  .sec-group h3{display:flex;align-items:center;gap:8px;margin:0 2px 8px}
+  .sec-count{background:var(--green-soft,#e3efeb);color:var(--green,#0f5b4e);border-radius:999px;padding:2px 10px;font-size:.8rem;font-weight:800}
+  .sec-row{display:flex;align-items:center;gap:8px;margin:8px 0}
+  .sec-row .list-row{flex:1;margin:0}
+  .pin-btn{flex:none;width:42px;height:42px;border-radius:50%;border:1px solid rgba(15,91,78,.2);background:#fff;cursor:pointer;font-size:1rem;color:#9db8ad}
+  .pin-btn.pinned{color:var(--green,#0f5b4e);background:var(--green-soft,#e3efeb)}
+  html.gh-bigfont{font-size:118%}
+</style>
+<script id="ghayth-phase3">
+(function(){
+  try{
+    /* ---------- Sections (view-more) ---------- */
+    var more=document.getElementById('view-more');
+    var moreList=document.getElementById('more-list');
+    if(more && moreList && !document.getElementById('sections-ui')){
+      var title=more.querySelector('.backbar h2'); if(title) title.textContent='الأقسام';
+      var GROUPS=[
+        {name:'القرآن',items:[
+          {icon:'📖',name:'المصحف',sub:'قراءة وحفظ وتفسير',nav:'quran'},
+          {icon:'⭐',name:'سور بأوقات مستحبة',sub:'الكهف الجمعة · الملك قبل النوم',tool:'recommended'},
+          {icon:'🤲',name:'أدعية مختارة ودعاء الختم',sub:'من القرآن وحصن المسلم',tool:'duas'}]},
+        {name:'الصلاة',items:[
+          {icon:'🕌',name:'مواقيت الصلاة',sub:'المواقيت والعدّ التنازلي',nav:'prayer'},
+          {icon:'🧭',name:'اتجاه القبلة',sub:'بوصلة وكاميرا لاتجاه الكعبة',tool:'qibla'},
+          {icon:'🕌',name:'السنن الرواتب',sub:'جدول الركعات وعلّم على اللي صليته',tool:'rawatib'},
+          {icon:'📅',name:'مواقيت الشهر كاملة',sub:'جدول يطبع ويتشارك',tool:'month'}]},
+        {name:'الذكر',items:[
+          {icon:'📿',name:'الأذكار والأدعية',sub:'كل أقسام حصن المسلم',nav:'adhkar'},
+          {icon:'📿',name:'السبحة الإلكترونية',sub:'عدّاد بلمس الشاشة واهتزاز',tool:'tasbih'},
+          {icon:'✨',name:'أسماء الله الحسنى',sub:'الـ٩٩ اسماً مع المعاني',tool:'names'},
+          {icon:'🛡',name:'الرقية الشرعية',sub:'آيات وأدعية من القرآن والسنة',tool:'ruqyah'}]},
+        {name:'مواسم العبادة',items:[
+          {icon:'🌙',name:'إمساكية رمضان',sub:'سحور وفطار الشهر كله',tool:'imsakiyah'},
+          {icon:'🗓️',name:'التقويم الهجري والميلادي',sub:'الشهر بالتقويمين مع المناسبات',tool:'calendar'},
+          {icon:'🧭',name:'أدلة خطوة بخطوة',sub:'الاستخارة · الوضوء · الغسل · التيمم · العمرة · الحج',tool:'guides'}]},
+        {name:'قصص وتعلّم',items:[
+          {icon:'📚',name:'الحديث الشريف',sub:'الكتب الستة مع البحث',nav:'hadith'},
+          {icon:'🧒',name:'ركن الأطفال',sub:'قصار السور بالصوت والتكرار',nav:'kids'}]},
+        {name:'متابعتي',items:[
+          {icon:'💰',name:'حاسبة زكاة المال',sub:'نصاب الذهب بكل عياراته والفضة',tool:'zakat'},
+          {icon:'🖼',name:'الكارت الأسبوعي',sub:'ملخص عبادة الأسبوع كصورة',tool:'weekly'},
+          {icon:'🎂',name:'عمرك بالهجري',sub:'تاريخ ميلادك بالهجري وعمرك',tool:'hijri-age'},
+          {icon:'⚙️',name:'الإعدادات',sub:'المدينة · الأذان · المظهر · النسخ الاحتياطي',tool:'settings'}]}
+      ];
+      var ui=document.createElement('div'); ui.id='sections-ui';
+      ui.innerHTML='<input id="sections-search" type="search" placeholder="ابحث في الأقسام…" /><div id="sections-groups"></div>';
+      moreList.parentNode.insertBefore(ui, moreList);
+      moreList.style.display='none';
+      function pinned(){ try{return JSON.parse(localStorage.getItem('mshk:pinnedSections')||'[]');}catch(e){return[];} }
+      function keyOf(it){ return it.tool?('tool:'+it.tool):('nav:'+it.nav); }
+      function rowHtml(it){
+        var pin=pinned().indexOf(keyOf(it))>-1;
+        var attr=it.tool?('data-tool="'+it.tool+'"'):('data-nav="'+it.nav+'"');
+        return '<div class="sec-row" data-sec-name="'+it.name+'">'+
+          '<button class="list-row" '+attr+'><span style="font-size:1.4rem">'+it.icon+'</span>'+
+          '<span class="grow"><b>'+it.name+'</b><br><span class="muted small">'+it.sub+'</span></span>'+
+          '<span class="chev">‹</span></button>'+
+          '<button class="pin-btn'+(pin?' pinned':'')+'" data-pin="'+keyOf(it)+'" aria-label="ثبّت القسم">★</button></div>';
+      }
+      function render(){
+        var box=document.getElementById('sections-groups');
+        var all=[]; GROUPS.forEach(function(g){ all=all.concat(g.items); });
+        var pins=pinned().map(function(k){ return all.filter(function(it){return keyOf(it)===k;})[0]; }).filter(Boolean);
+        var html='';
+        if(pins.length){
+          html+='<div class="sec-group"><h3>⭐ المثبتة <span class="sec-count">'+pins.length+'</span></h3>'+pins.map(rowHtml).join('')+'</div>';
+        } else {
+          html+='<p class="muted small">ثبّت أقسامك المفضلة هنا بالنجمة ★ جنب كل قسم.</p>';
+        }
+        GROUPS.forEach(function(g){
+          html+='<div class="sec-group"><h3>'+g.name+' <span class="sec-count">'+g.items.length+' أقسام</span></h3>'+g.items.map(rowHtml).join('')+'</div>';
+        });
+        box.innerHTML=html;
+      }
+      render();
+      ui.addEventListener('click',function(e){
+        var p=e.target.closest('[data-pin]'); if(!p) return;
+        var arr=pinned(); var i=arr.indexOf(p.dataset.pin);
+        if(i>-1) arr.splice(i,1); else arr.push(p.dataset.pin);
+        try{localStorage.setItem('mshk:pinnedSections',JSON.stringify(arr));}catch(err){}
+        render();
+      });
+      document.getElementById('sections-search').addEventListener('input',function(e){
+        var q=e.target.value.trim();
+        ui.querySelectorAll('.sec-row').forEach(function(r){
+          r.style.display=(!q||r.dataset.secName.indexOf(q)>-1)?'':'none';
+        });
+        ui.querySelectorAll('.sec-group').forEach(function(g){
+          var any=false; g.querySelectorAll('.sec-row').forEach(function(r){ if(r.style.display!=='none') any=true; });
+          g.style.display=any?'':'none';
+        });
+      });
+    }
+    /* ---------- Settings: big font + Fajr pre-alert ---------- */
+    var settings=document.getElementById('view-settings');
+    if(settings && !document.getElementById('gh-settings-card')){
+      var card=document.createElement('div'); card.className='card'; card.id='gh-settings-card';
+      card.innerHTML='<h3>سهولة القراءة والتنبيه</h3>'+
+        '<div class="switch-row"><span class="grow">وضع الخط الكبير — خط أوضح وأكبر في كل التطبيق</span><input type="checkbox" id="gh-bigfont" /></div>'+
+        '<label class="flabel">تنبيه قبل الفجر</label>'+
+        '<select id="gh-fajr-pre"><option value="0">بلا تنبيه</option><option value="15">قبل الفجر بـ١٥ دقيقة</option><option value="30">قبل الفجر بـ٣٠ دقيقة</option><option value="45">قبل الفجر بـ٤٥ دقيقة</option></select>'+
+        '<p class="muted small">تنبيه قبل الفجر بيشتغل والتطبيق مفتوح أو في الخلفية القريبة؛ إشعار الأذان نفسه بيوصلك والتطبيق مقفول.</p>';
+      var firstCard=settings.querySelector('.card');
+      if(firstCard) settings.insertBefore(card, firstCard); else settings.appendChild(card);
+      var bf=document.getElementById('gh-bigfont');
+      function applyBig(){ document.documentElement.classList.toggle('gh-bigfont', bf.checked); }
+      try{ bf.checked=localStorage.getItem('mshk:bigFont')==='1'; }catch(e){}
+      applyBig();
+      bf.addEventListener('change',function(){
+        try{localStorage.setItem('mshk:bigFont',bf.checked?'1':'0');}catch(e){}
+        applyBig();
+      });
+      var sel=document.getElementById('gh-fajr-pre');
+      try{ sel.value=localStorage.getItem('mshk:fajrPre')||'0'; }catch(e){}
+      sel.addEventListener('change',function(){
+        try{localStorage.setItem('mshk:fajrPre',sel.value);}catch(e){}
+        if(sel.value!=='0' && 'Notification' in window && Notification.permission==='default'){
+          Notification.requestPermission();
+        }
+      });
+    } else if(document.documentElement && !document.getElementById('gh-bigfont')){
+      try{ if(localStorage.getItem('mshk:bigFont')==='1') document.documentElement.classList.add('gh-bigfont'); }catch(e){}
+    }
+    /* Fajr pre-alert checker (local notification) */
+    function parseTime(txt){
+      if(!txt) return null;
+      var t=txt.replace(/[٠-٩]/g,function(d){return '٠١٢٣٤٥٦٧٨٩'.indexOf(d);});
+      var m=t.match(/(\d{1,2}):(\d{2})/); if(!m) return null;
+      var h=+m[1], min=+m[2];
+      if(/م|PM/i.test(t) && h<12) h+=12;
+      if(/ص|AM/i.test(t) && h===12) h=0;
+      return h*60+min;
+    }
+    setInterval(function(){
+      try{
+        var pre=+(localStorage.getItem('mshk:fajrPre')||'0'); if(!pre) return;
+        if(!('Notification' in window) || Notification.permission!=='granted') return;
+        var rows=document.querySelectorAll('#prayer-list .prayer-row');
+        if(!rows.length) return;
+        var fajr=parseTime(rows[0].querySelector('.ptime').textContent);
+        if(fajr===null) return;
+        var now=new Date(); var cur=now.getHours()*60+now.getMinutes();
+        var today=now.toISOString().slice(0,10);
+        if(cur===fajr-pre && localStorage.getItem('mshk:fajrPreSent')!==today){
+          localStorage.setItem('mshk:fajrPreSent',today);
+          new Notification('مشكاة — قرب الفجر',{body:'فاضل '+pre+' دقيقة على أذان الفجر'});
+        }
+      }catch(e){}
+    },30000);
+  }catch(e){ if(window.console) console.warn('ghayth phase3',e); }
+})();
+</script>
 </body>
 </html>
