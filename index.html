@@ -228,6 +228,30 @@
       .sh-medal b{font-size:.98rem;color:var(--accent);line-height:1.15}
       .page-ayahs{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:18px 14px;box-shadow:var(--shadow)}
       .page-ayahs .ptext{font-size:var(--quran-size);line-height:2.2;text-align:justify}
+      /* ===== مصحف الصفحات — شكل مصحف المدينة (ألوان مشكاة: كريمي/أخضر، بدون ذهبي) ===== */
+      .mushaf-frame{background:#fffdf4;color:#1c2b26;border:2px solid var(--green);border-radius:14px;padding:10px;box-shadow:inset 0 0 0 3px #fffdf4,inset 0 0 0 4.5px var(--green),var(--shadow)}
+      .mushaf-inner{border:1px solid #b9d2c7;border-radius:9px;padding:14px 16px 10px;background:linear-gradient(180deg,#fffef9,#fdfaf0)}
+      .mushaf-head{display:flex;justify-content:space-between;align-items:center;gap:8px;border-bottom:1.5px solid #b9d2c7;padding-bottom:8px;margin-bottom:10px;font-weight:800;color:var(--green-deep);font-size:.98rem}
+      .mushaf-frame .ptext{font-size:var(--quran-size);line-height:2.35;text-align:justify;text-align-last:center}
+      .mushaf-frame .surah-head{background:linear-gradient(180deg,var(--green),var(--green-deep));border-color:var(--green-deep);color:#f8f6f1;box-shadow:inset 0 0 0 3px var(--green),inset 0 0 0 4.5px #a8d8c8;margin:12px 0}
+      .mushaf-frame .surah-head .sname{color:#f8f6f1}
+      .mushaf-frame .surah-head .sh-sub{color:#e3efeb}
+      .mushaf-frame .sh-medal{background:rgba(248,246,241,.12);border-color:#a8d8c8;color:#e3efeb;box-shadow:none}
+      .mushaf-frame .sh-medal b{color:#ffffff}
+      .mushaf-frame .bismillah{color:#1c2b26}
+      .mushaf-foot{text-align:center;margin-top:12px;border-top:1.5px solid #b9d2c7;padding-top:8px}
+      .mushaf-foot .pnum{display:inline-flex;align-items:center;justify-content:center;min-width:52px;height:38px;padding:0 12px;font-weight:800;color:var(--green-deep);background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 44'%3E%3Cg fill='none' stroke='%230f5b4e' stroke-width='1.6'%3E%3Cellipse cx='32' cy='22' rx='29' ry='19'/%3E%3Cellipse cx='32' cy='22' rx='24' ry='14.5'/%3E%3C/g%3E%3C/svg%3E") center/contain no-repeat}
+      .mushaf-frame.night{background:#07231d;color:#f8f6f1;border-color:#2a6b5a;box-shadow:inset 0 0 0 3px #07231d,inset 0 0 0 4.5px #2a6b5a}
+      .mushaf-frame.night .mushaf-inner{background:linear-gradient(180deg,#0a2e26,#07231d);border-color:#24594c}
+      .mushaf-frame.night .mushaf-head{color:#e3efeb;border-color:#24594c}
+      .mushaf-frame.night .bismillah{color:#f8f6f1}
+      .mushaf-frame.night .mushaf-foot{border-color:#24594c}
+      .mushaf-frame.night .mushaf-foot .pnum{color:#e3efeb}
+      .mushaf-toolbar{position:sticky;bottom:76px;z-index:30;display:flex;gap:6px;margin-top:12px;background:var(--green-deep);border-radius:16px;padding:8px;box-shadow:var(--shadow)}
+      .mushaf-toolbar button{flex:1;min-height:52px;border:1px solid rgba(227,239,235,.4);background:rgba(255,255,255,.07);color:#f8f6f1;border-radius:12px;font-family:inherit;font-weight:800;font-size:.92rem;padding:4px 2px}
+      .mushaf-toolbar button.on{background:#f8f6f1;color:var(--green-deep)}
+      .mushaf-more{display:flex;gap:8px;margin-top:8px}
+      .mushaf-more button{flex:1;min-height:46px}
       .dhikr-card{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:16px;margin-bottom:12px;box-shadow:var(--shadow)}
       .dhikr-card .dtext{font-size:1.22rem;line-height:2;font-family:"Amiri Quran",serif}
       .dhikr-card .dsrc{color:var(--muted);font-size:.85rem;margin-top:8px}
@@ -580,21 +604,32 @@ setTimeout(function(){if(sp.parentNode)sp.remove();},4500);
           </div>
           <div class="ab-tafsir hidden" data-abar-tafsir></div>
         </div>
-        <div class="card">
-          <div class="btnrow">
-            <input type="number" id="page-num" min="1" max="604" data-i18n-ph="pageNumPh" placeholder="رقم الصفحة (١ – ٦٠٤)" style="flex:1" />
-            <button class="btn primary" id="page-go" data-i18n="goBtn">اذهب</button>
+        <div class="mushaf-frame" id="mushaf-frame">
+          <div class="mushaf-inner">
+            <div class="mushaf-head"><span id="page-head-surah">سورة الفاتحة</span><span id="page-juz">الجزء الأول</span></div>
+            <div class="ptext quran-font" id="page-body">…</div>
+            <div class="mushaf-foot"><span class="pnum" id="page-label">١</span></div>
           </div>
-          <div class="btnrow" style="margin-top:8px">
-            <button class="btn small" id="page-prev" data-i18n="prevPage">‹ صفحة قبل</button>
-            <span class="chip" id="page-label">صفحة ١</span>
-            <span class="chip" id="page-juz">الجزء الأول</span>
-            <button class="btn small" id="page-next" data-i18n="nextPage">صفحة بعد ›</button>
-            <button class="btn small" id="page-mark" data-i18n="markPage">🔖 وصلت هنا</button>
-          </div>
-          <p class="muted small" style="margin-top:8px" data-i18n="tapAyahNote">دوس على أي آية تظهر لك أزرارها: استماع، تكرار للحفظ، مشاركة كصورة، حفظ في العلامات، والتفسير الميسّر.</p>
         </div>
-        <div class="page-ayahs"><div class="ptext quran-font" id="page-body">…</div></div>
+        <div class="btnrow" style="margin-top:10px">
+          <button class="btn small" id="page-prev" data-i18n="prevPage">‹ صفحة قبل</button>
+          <input type="number" id="page-num" min="1" max="604" data-i18n-ph="pageNumPh" placeholder="رقم الصفحة (١ – ٦٠٤)" style="flex:1;min-width:90px" />
+          <button class="btn small primary" id="page-go" data-i18n="goBtn">اذهب</button>
+          <button class="btn small" id="page-next" data-i18n="nextPage">صفحة بعد ›</button>
+        </div>
+        <div class="mushaf-toolbar">
+          <button id="mt-listen">🔊 استماع</button>
+          <button id="mt-tafsir">📖 تفسير</button>
+          <button id="mt-night">🌙 ليلي</button>
+          <button id="mt-search">🔍 بحث</button>
+          <button id="mt-more">☰ المزيد</button>
+        </div>
+        <div class="mushaf-more hidden" id="mushaf-more">
+          <button class="btn small" id="mt-font-minus">أ− تصغير الخط</button>
+          <button class="btn small" id="mt-font-plus">أ+ تكبير الخط</button>
+          <button class="btn small" id="page-mark" data-i18n="markPage">🔖 وصلت هنا</button>
+        </div>
+        <p class="muted small" style="margin-top:8px" data-i18n="tapAyahNote">دوس على أي آية تظهر لك أزرارها: استماع، تكرار للحفظ، مشاركة كصورة، حفظ في العلامات، والتفسير الميسّر.</p>
       </section>
 
       <!-- ===== KIDS ===== -->
@@ -1611,7 +1646,7 @@ setTimeout(function(){if(sp.parentNode)sp.remove();},4500);
     }
     async function openPage(n){
       curPage=Math.min(604,Math.max(1,n)); go('page');
-      $('#page-label').textContent=L('صفحة ','Page ')+toAr(curPage);
+      $('#page-label').textContent=toAr(curPage);
       const body=$('#page-body'); body.textContent=L('جارٍ تحميل الصفحة…','Loading page…');
       try{
         const full=await loadFullQuran();
@@ -1627,7 +1662,9 @@ setTimeout(function(){if(sp.parentNode)sp.remove();},4500);
         }
         body.innerHTML=html;
         const first=ayahs[0];
+        window.__pageFirstSurah=first?first.s:1;
         if(first){
+          const hs=$('#page-head-surah'); if(hs) hs.textContent=full.data.surahs[first.s-1].name;
           store.set('lastPos',{surah:first.s,ayah:first.a.numberInSurah});
           const jzEl=$('#page-juz'); if(jzEl) jzEl.textContent= isEn()? ('Juz '+first.a.juz) : juzName(first.a.juz);
           const ps=$('#page-surah-select'); if(ps) ps.value=String(first.s);
@@ -1640,6 +1677,40 @@ setTimeout(function(){if(sp.parentNode)sp.remove();},4500);
     $('#page-prev').addEventListener('click',()=>openPage(curPage-1));
     $('#page-next').addEventListener('click',()=>openPage(curPage+1));
     $('#page-mark').addEventListener('click',()=>toast(L('اتعلّم موضعك عند صفحة ','Your position was marked at page ')+toAr(curPage)));
+    /* ----- شريط أدوات المصحف: استماع / تفسير / ليلي / بحث / المزيد ----- */
+    (function(){
+      const frame=$('#mushaf-frame'), nightBtn=$('#mt-night');
+      function applyNight(on){ frame.classList.toggle('night',on); nightBtn.classList.toggle('on',on); try{localStorage.setItem('mshk:mushafNight',on?'1':'0');}catch(e){} }
+      try{ if(localStorage.getItem('mshk:mushafNight')==='1') applyNight(true); }catch(e){}
+      nightBtn.addEventListener('click',()=>applyNight(!frame.classList.contains('night')));
+      $('#mt-listen').addEventListener('click',()=>{
+        const num=window.__pageFirstSurah||1;
+        const rec=($('#surah-reciter')||{}).value||'minshawi';
+        const srv=SURAH_SERVERS[rec]||SURAH_SERVERS.minshawi;
+        const recName=$('#surah-reciter')?$('#surah-reciter').selectedOptions[0].textContent:'';
+        playAudio(srv+String(num).padStart(3,'0')+'.mp3',QD.meta[num-1][0],recName);
+      });
+      $('#mt-tafsir').addEventListener('click',()=>{
+        const f=document.querySelector('#page-body .fayah');
+        if(!f){ toast(L('افتح صفحة الأول','Open a page first')); return; }
+        f.click();
+        const tb=document.querySelector('#page-ayah-bar [data-abar="tafsir"]');
+        if(tb) setTimeout(()=>tb.click(),60);
+      });
+      $('#mt-search').addEventListener('click',()=>{ go('quran'); setTimeout(()=>{ const i=$('#quran-search-input'); if(i) i.focus(); },80); });
+      $('#mt-more').addEventListener('click',()=>$('#mushaf-more').classList.toggle('hidden'));
+      $('#mt-font-plus').addEventListener('click',()=>setQuranFont((S.quranFont||1.65)+0.15));
+      $('#mt-font-minus').addEventListener('click',()=>setQuranFont((S.quranFont||1.65)-0.15));
+      /* سحب لقلب الصفحة: يمين = الصفحة التالية في المصحف العربي، شمال = السابقة */
+      let tx=null,ty=null;
+      frame.addEventListener('touchstart',e=>{ tx=e.touches[0].clientX; ty=e.touches[0].clientY; },{passive:true});
+      frame.addEventListener('touchend',e=>{
+        if(tx===null) return;
+        const dx=e.changedTouches[0].clientX-tx, dy=e.changedTouches[0].clientY-ty;
+        tx=null;
+        if(Math.abs(dx)>70&&Math.abs(dx)>Math.abs(dy)*1.6) openPage(curPage+(dx>0?1:-1));
+      },{passive:true});
+    })();
     /* ----- قوائم اختيار السورة والجزء في المصحف (القارئ والصفحات) ----- */
     const SURAH_FIRST_PAGE={}, JUZ_FIRST_PAGE={};
     QD.meta.forEach((m,i)=>{ SURAH_FIRST_PAGE[i+1]=QD.surahs[i][0][1]; });
@@ -2806,7 +2877,7 @@ setTimeout(function(){if(sp.parentNode)sp.remove();},4500);
     }
     setInterval(()=>{ updateCountdown(); schedulerTick(); },1000);
     /* ----- إصلاح الأذان في الخلفية: لحاق + تسخين صوت + تخزين مسبق + إشعارات ----- */
-    const SW_CACHE_NAME='mshk-v20'; /* لازم يطابق CACHE في sw.js */
+    const SW_CACHE_NAME='mshk-v21'; /* لازم يطابق CACHE في sw.js */
     let audioWarmed=false;
     let notifyAsked=false; try{ notifyAsked=localStorage.getItem('mshk:notifyAsked')==='1'; }catch(e){}
     function adhanAudioUrls(){ const urls=[]; const v=voiceById(S.voice); if(v){ urls.push(v.url); if(v.fajrUrl) urls.push(v.fajrUrl); } for(const k of Object.keys(S.perPrayer||{})){ const pv=voiceById(S.perPrayer[k]); if(pv){ urls.push(pv.url); if(pv.fajrUrl) urls.push(pv.fajrUrl); } } return [...new Set(urls.filter(Boolean))]; }
