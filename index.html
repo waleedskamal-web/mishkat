@@ -134,7 +134,8 @@
       button{font-family:inherit;cursor:pointer}
       input,select,textarea{font-family:inherit;font-size:1rem;color:var(--ink)}
       a{color:var(--green)}
-      .quran-font{font-family:"Amiri Quran","Amiri",serif}
+      @font-face{font-family:"KFGQPC Uthmanic Script HAFS";src:url("https://verses.quran.foundation/fonts/quran/hafs/uthmanic_hafs/UthmanicHafs1Ver18.woff2") format("woff2"),url("https://verses.quran.foundation/fonts/quran/hafs/uthmanic_hafs/UthmanicHafs1Ver18.ttf") format("truetype");font-display:swap}
+      .quran-font{font-family:"KFGQPC Uthmanic Script HAFS","Amiri Quran","Amiri",serif}
       #app{max-width:860px;margin:0 auto;padding:0 14px 110px}
       .hero{
         margin:10px 0;border-radius:22px;padding:14px 18px 12px;position:relative;overflow:hidden;
@@ -243,7 +244,7 @@
       .mushaf-frame{background:#fffdf4;color:#1c2b26;border:2px solid var(--green);border-radius:14px;padding:10px;box-shadow:inset 0 0 0 3px #fffdf4,inset 0 0 0 4.5px var(--green),var(--shadow)}
       .mushaf-inner{border:1px solid #b9d2c7;border-radius:9px;padding:14px 16px 10px;background:linear-gradient(180deg,#fffef9,#fdfaf0)}
       .mushaf-head{display:flex;justify-content:space-between;align-items:center;gap:8px;border-bottom:1.5px solid #b9d2c7;padding-bottom:8px;margin-bottom:10px;font-weight:800;color:var(--green-deep);font-size:.98rem}
-      .mushaf-frame .ptext{font-size:var(--quran-size);line-height:2.35;text-align:justify;text-align-last:center}
+      .mushaf-frame .ptext{font-size:calc(var(--quran-size)*1.08);line-height:2.15;text-align:justify;text-align-last:center}
       .mushaf-frame .surah-head{background:linear-gradient(180deg,var(--green),var(--green-deep));border-color:var(--green-deep);color:#f8f6f1;box-shadow:inset 0 0 0 3px var(--green),inset 0 0 0 4.5px #a8d8c8;margin:12px 0}
       .mushaf-frame .surah-head .sname{color:#f8f6f1}
       .mushaf-frame .surah-head .sh-sub{color:#e3efeb}
