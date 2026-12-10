@@ -270,6 +270,22 @@
       .mushaf-toolbar button.on{background:#f8f6f1;color:var(--green-deep)}
       .mushaf-more{display:flex;gap:8px;margin-top:8px}
       .mushaf-more button{flex:1;min-height:46px}
+      /* قراءاتي — علامات تثبيت مكان القراءة (مرنة: لا تقفل التصفح ولا تتحرك إلا بتثبيت صريح) */
+      .bm-indicator{display:inline-flex;align-items:center;gap:4px;background:#e3efeb;color:var(--green-deep);border:1px solid #a8d8c8;border-radius:99px;padding:2px 10px;font-size:.82rem;font-weight:800}
+      .bm-panel{margin-top:10px;background:linear-gradient(180deg,#f4faf7,#eef6f2);border:1px solid #cfe4da;border-radius:18px;padding:13px;box-shadow:var(--shadow)}
+      .bm-panel h3{margin:0 0 4px;color:var(--green-deep);font-size:1.05rem}
+      .bm-panel .bm-note{color:var(--muted);font-size:.86rem;margin:0 0 10px;line-height:1.7}
+      .bm-labels{display:flex;flex-wrap:wrap;gap:8px}
+      .bm-labels button{flex:1 1 30%;min-height:46px;border-radius:12px;border:1px solid #a8d8c8;background:#fff;color:var(--green-deep);font-family:inherit;font-weight:800;font-size:.95rem}
+      .bm-labels button:active{background:#e3efeb}
+      .bm-row{display:flex;align-items:center;gap:10px;width:100%;text-align:right;background:#fff;border:1px solid #d8e9e0;border-radius:14px;padding:11px 12px;margin-top:8px;font-family:inherit;color:var(--ink)}
+      .bm-row .bm-ic{font-size:1.25rem}
+      .bm-row .bm-main{flex:1;min-width:0}
+      .bm-row .bm-title{font-weight:800;color:var(--green-deep)}
+      .bm-row .bm-sub{color:var(--muted);font-size:.85rem;margin-top:2px}
+      .bm-row .bm-page{background:#e3efeb;color:var(--green-deep);border-radius:99px;padding:3px 11px;font-weight:800;white-space:nowrap}
+      .bm-del{flex:none;width:40px;height:40px;border-radius:12px;border:1px solid #e5c9c9;background:#fdf3f3;color:#a33;font-size:1rem}
+      .bm-empty{color:var(--muted);line-height:1.8;font-size:.92rem;background:#fff;border:1px dashed #b9d2c7;border-radius:14px;padding:12px}
       .dhikr-card{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:16px;margin-bottom:12px;box-shadow:var(--shadow)}
       .dhikr-card .dtext{font-size:1.22rem;line-height:2;font-family:"Amiri Quran",serif}
       .dhikr-card .dsrc{color:var(--muted);font-size:.85rem;margin-top:8px}
@@ -642,7 +658,7 @@ setTimeout(function(){if(sp.parentNode)sp.remove();},4500);
         </div>
         <div class="mushaf-frame" id="mushaf-frame">
           <div class="mushaf-inner">
-            <div class="mushaf-head"><span id="page-head-surah">سورة الفاتحة</span><span id="page-juz">الجزء الأول</span></div>
+            <div class="mushaf-head"><span id="page-head-surah">سورة الفاتحة</span><span class="bm-indicator hidden" id="page-bookmark-indicator"></span><span id="page-juz">الجزء الأول</span></div>
             <div class="ptext quran-font" id="page-body">…</div>
             <div class="mushaf-foot"><span class="pnum" id="page-label">١</span></div>
           </div>
@@ -663,7 +679,25 @@ setTimeout(function(){if(sp.parentNode)sp.remove();},4500);
         <div class="mushaf-more hidden" id="mushaf-more">
           <button class="btn small" id="mt-font-minus">أ− تصغير الخط</button>
           <button class="btn small" id="mt-font-plus">أ+ تكبير الخط</button>
-          <button class="btn small" id="page-mark" data-i18n="markPage">🔖 وصلت هنا</button>
+          <button class="btn small" id="page-mark">🔖 ثبّت مكاني هنا</button>
+          <button class="btn small" id="btn-bookmarks">📚 قراءاتي</button>
+        </div>
+        <div class="bm-panel hidden" id="bookmark-labels">
+          <h3 id="bookmark-labels-title">🔖 ثبّت مكانك</h3>
+          <p class="bm-note">اختار اسم للعلامة. العلامة مش هتقفل عليك التصفح: تقدر تقلّب لقدام وورا براحتك، وهي مش هتتحرك غير لما تثبّتها بنفسك من جديد.</p>
+          <div class="bm-labels">
+            <button data-bm-label="ختمة">🌿 ختمة</button>
+            <button data-bm-label="حفظ">🧠 حفظ</button>
+            <button data-bm-label="مراجعة">🔁 مراجعة</button>
+            <button data-bm-label="قيام">🌙 قيام</button>
+            <button data-bm-label="__custom">✏️ اسم مخصص</button>
+            <button id="bookmark-labels-cancel">إلغاء</button>
+          </div>
+        </div>
+        <div class="bm-panel hidden" id="bookmarks-panel">
+          <h3>🔖 قراءاتي</h3>
+          <p class="bm-note">دي أماكن وقوفك المثبتة. دوس على أي علامة تكمل من عندها، وتصفحك بعدها حر تمامًا — العلامة ثابتة مكانها لحد ما تثبّتها انت من جديد.</p>
+          <div id="bookmarks-list"></div>
         </div>
         <p class="muted small" style="margin-top:8px" data-i18n="tapAyahNote">دوس على أي آية تظهر لك أزرارها: استماع، تكرار للحفظ، مشاركة كصورة، حفظ في العلامات، والتفسير الميسّر.</p>
       </section>
@@ -1733,7 +1767,7 @@ setTimeout(function(){if(sp.parentNode)sp.remove();},4500);
     }
     async function openPage(n){
       curPage=Math.min(604,Math.max(1,n)); go('page'); try{ localStorage.setItem('mshk:lastPage',String(curPage)); }catch(e){}
-      $('#page-label').textContent=toAr(curPage);
+      $('#page-label').textContent=toAr(curPage); updateBookmarkIndicator();
       const body=$('#page-body'); body.textContent=L('جارٍ تحميل الصفحة…','Loading page…');
       try{
         const full=await loadFullQuran();
@@ -1765,7 +1799,60 @@ setTimeout(function(){if(sp.parentNode)sp.remove();},4500);
     $('#page-go').addEventListener('click',()=>openPage(+$('#page-num').value||1));
     $('#page-prev').addEventListener('click',()=>openPage(curPage-1));
     $('#page-next').addEventListener('click',()=>openPage(curPage+1));
-    $('#page-mark').addEventListener('click',()=>toast(L('اتعلّم موضعك عند صفحة ','Your position was marked at page ')+toAr(curPage)));
+    /* ----- قراءاتي: علامات تثبيت مرنة — لا تقفل التصفح ولا تتحرك إلا بتثبيت صريح من المستخدم ----- */
+    function loadBookmarks(){ try{ const v=JSON.parse(localStorage.getItem('mshk:bookmarks')||'[]'); return Array.isArray(v)?v.filter(b=>b&&b.label&&+b.page>=1&&+b.page<=604):[]; }catch(e){ return []; } }
+    function saveBookmarks(list){ try{ localStorage.setItem('mshk:bookmarks',JSON.stringify(list)); }catch(e){} }
+    function pageSurahName(){ const n=window.__pageFirstSurah||1; const m=QD.meta[n-1]; return m? m[0].replace(/^سُورَةُ /,'سورة ') : ($('#page-head-surah')?$('#page-head-surah').textContent:''); }
+    function updateBookmarkIndicator(){
+      const ind=$('#page-bookmark-indicator'); if(!ind) return;
+      const here=loadBookmarks().filter(b=>+b.page===curPage);
+      if(here.length){ ind.textContent='🔖 '+here.map(b=>b.label).join(' · '); ind.classList.remove('hidden'); }
+      else { ind.textContent=''; ind.classList.add('hidden'); }
+    }
+    function renderBookmarks(){
+      const box=$('#bookmarks-list'); if(!box) return;
+      const list=loadBookmarks().slice().sort((a,b)=>String(b.updated||'').localeCompare(String(a.updated||'')));
+      if(!list.length){ box.innerHTML='<div class="bm-empty">لسه ما ثبّتش أي مكان. وانت بتقرأ، دوس «المزيد ← 🔖 ثبّت مكاني هنا» واختار اسم زي ختمة أو حفظ، وهتلاقي علامتك هنا ترجع لها وتكمل من عندها في أي وقت.</div>'; return; }
+      box.innerHTML=list.map(b=>{
+        let d=''; try{ d=new Date(b.updated).toLocaleDateString('ar-EG',{day:'numeric',month:'long',year:'numeric'}); }catch(e){}
+        return '<div style="display:flex;gap:8px;align-items:stretch"><button class="bm-row" data-bm-open="'+(+b.page)+'" style="flex:1"><span class="bm-ic">🔖</span><span class="bm-main"><span class="bm-title">'+esc(b.label)+'</span><div class="bm-sub">'+esc(b.surah||'')+(d?' · '+esc(d):'')+'</div></span><span class="bm-page">صفحة '+toAr(+b.page)+'</span></button><button class="bm-del" data-bm-del="'+esc(b.label)+'" aria-label="حذف علامة '+esc(b.label)+'">🗑</button></div>';
+      }).join('');
+      box.querySelectorAll('[data-bm-open]').forEach(el=>el.addEventListener('click',()=>{ $('#bookmarks-panel').classList.add('hidden'); openPage(+el.dataset.bmOpen); }));
+      box.querySelectorAll('[data-bm-del]').forEach(el=>el.addEventListener('click',()=>{
+        const label=el.dataset.bmDel;
+        if(!confirm('تحذف علامة «'+label+'»؟')) return;
+        saveBookmarks(loadBookmarks().filter(b=>b.label!==label));
+        renderBookmarks(); updateBookmarkIndicator();
+        toast('اتحذفت علامة «'+label+'»');
+      }));
+    }
+    function pinBookmark(label){
+      label=String(label||'').trim(); if(!label) return;
+      const list=loadBookmarks();
+      const entry={label:label,page:curPage,surah:pageSurahName(),updated:new Date().toISOString()};
+      const i=list.findIndex(b=>b.label===label);
+      if(i>=0) list[i]=entry; else list.push(entry);
+      saveBookmarks(list);
+      $('#bookmark-labels').classList.add('hidden');
+      renderBookmarks(); updateBookmarkIndicator();
+      toast('🔖 اتثبّت «'+label+'» عند صفحة '+toAr(curPage)+' — تصفح براحتك، العلامة مش هتتحرك غير لما تثبّتها بنفسك');
+    }
+    $('#page-mark').addEventListener('click',()=>{
+      $('#bookmarks-panel').classList.add('hidden');
+      $('#bookmark-labels-title').textContent='🔖 ثبّت مكانك في صفحة '+toAr(curPage)+' ('+pageSurahName()+')';
+      $('#bookmark-labels').classList.toggle('hidden');
+    });
+    document.querySelectorAll('[data-bm-label]').forEach(el=>el.addEventListener('click',()=>{
+      let label=el.dataset.bmLabel;
+      if(label==='__custom'){ label=prompt('اكتب اسم العلامة:',''); if(label===null) return; label=label.trim(); if(!label){ toast('اكتب اسم للعلامة الأول'); return; } }
+      pinBookmark(label);
+    }));
+    $('#bookmark-labels-cancel').addEventListener('click',()=>$('#bookmark-labels').classList.add('hidden'));
+    $('#btn-bookmarks').addEventListener('click',()=>{
+      $('#bookmark-labels').classList.add('hidden');
+      renderBookmarks();
+      $('#bookmarks-panel').classList.toggle('hidden');
+    });
     /* ----- شريط أدوات المصحف: استماع / تفسير / ليلي / بحث / المزيد ----- */
     (function(){
       const frame=$('#mushaf-frame'), nightBtn=$('#mt-night');
