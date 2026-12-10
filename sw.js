@@ -1,5 +1,5 @@
 /* مشكاة — عامل الخدمة: تخزين مؤقت والعمل دون اتصال */
-const CACHE = "mshk-v32";
+const CACHE = "mshk-v33";
 /* ملف الأذان الافتراضي (المنشاوي) — نفس الرابط في ADHAN_VOICES داخل index.html */
 const ADHAN_DEFAULT_URL = "https://cdn.jsdelivr.net/gh/Kiwifu/adhan-mp3@main/Mohamed_Siddiq_El-Minshawi_-_Egypt_1_%28%D9%85%D8%AD%D9%85%D8%AF_%D8%B5%D8%AF%D9%8A%D9%82_%D8%A7%D9%84%D9%85%D9%86%D8%B4%D8%A7%D9%88%D9%8A_-_%D9%85%D8%B5%D8%B1%29.mp3";
 function isAdhanAudio(url){
