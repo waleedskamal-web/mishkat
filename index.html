@@ -2950,5 +2950,94 @@ setTimeout(function(){if(sp.parentNode)sp.remove();},4500);
       });
     }
     </script>
-  </body>
+  <!-- ===== Ghayth-style redesign Phase 1: visual identity + home ===== -->
+<style id="ghayth-style">
+  body{background:linear-gradient(180deg,#f8f6f1,#f3efe4 40%,#eef4ef)}
+  .card{border-radius:22px;border:1px solid rgba(15,91,78,.08);box-shadow:0 4px 18px rgba(15,91,78,.07)}
+  #view-home .card:nth-of-type(odd){background:linear-gradient(150deg,#ffffff,#eef6f1)}
+  #view-home .card:nth-of-type(even){background:linear-gradient(150deg,#ffffff,#f6f1e6)}
+  .hero{background:linear-gradient(165deg,#f6ecd7 0%,#d9ecdf 34%,#7fbfa8 68%,#0f5b4e 100%)!important;border-radius:28px;color:#0e3a30;box-shadow:0 10px 30px rgba(15,91,78,.22)}
+  .hero .next-name{color:#0b463a}
+  .hero .countdown{color:#08382e}
+  .hero .hijri,.hero .greg,.hero .next-label,.hero .next-time,.hero .cityline{color:#14532d;opacity:.92}
+  #tabbar{position:fixed;bottom:10px;inset-inline:12px;border-radius:26px;box-shadow:0 8px 28px rgba(14,85,72,.25);border:1px solid rgba(15,91,78,.12);padding:6px}
+  #tabbar button{border-radius:20px}
+  #tabbar button.active{background:var(--green-soft,#e3efeb);color:var(--green,#0f5b4e)}
+  .view{padding-bottom:96px}
+  .daily-tabs{display:flex;gap:6px;background:rgba(15,91,78,.08);border-radius:18px;padding:5px;margin:14px 0 10px}
+  .daily-tabs button{flex:1;border:0;background:transparent;padding:10px 4px;border-radius:14px;font:inherit;font-weight:700;color:var(--ink-soft,#3f5f55);cursor:pointer}
+  .daily-tabs button.active{background:#fff;color:var(--green,#0f5b4e);box-shadow:0 2px 8px rgba(15,91,78,.12)}
+  .list-row{border-radius:18px}
+</style>
+<script id="ghayth-phase1">
+(function(){
+  try{
+    /* --- Prayer view: move existing prayer-times card into its own tab --- */
+    var prayerList=document.getElementById('prayer-list');
+    var prayerCard=prayerList?prayerList.closest('.card'):null;
+    var home=document.getElementById('view-home');
+    if(prayerCard && home && !document.getElementById('view-prayer')){
+      var pv=document.createElement('section');
+      pv.className='view'; pv.id='view-prayer';
+      pv.innerHTML='<div class="backbar"><button class="back-btn" data-nav="home">‹ رجوع</button><h2>الصلاة</h2></div>';
+      home.parentNode.insertBefore(pv, home.nextSibling);
+      pv.appendChild(prayerCard);
+      var quick=document.createElement('div');
+      quick.className='btnrow'; quick.style.marginTop='12px';
+      quick.innerHTML='<button class="btn" data-tool="qibla">🧭 اتجاه القبلة</button><button class="btn" data-tool="rawatib">🕌 السنن الرواتب</button>';
+      pv.appendChild(quick);
+    }
+    if(typeof VIEW_TABS!=='undefined'){
+      VIEW_TABS.prayer='prayer'; VIEW_TABS.hadith='more'; VIEW_TABS['hadith-reader']='more';
+      VIEW_TABS.tasbih='adhkar'; VIEW_TABS.qibla='prayer';
+    }
+    /* --- Bottom nav: الرئيسية / الصلاة / المصحف / الأذكار / الأقسام --- */
+    var tabbar=document.getElementById('tabbar');
+    if(tabbar){
+      tabbar.innerHTML=
+        '<button data-nav="home" class="active"><span class="tic">🏠</span><span>الرئيسية</span></button>'+
+        '<button data-nav="prayer"><span class="tic">🕌</span><span>الصلاة</span></button>'+
+        '<button data-nav="quran"><span class="tic">📖</span><span>المصحف</span></button>'+
+        '<button data-nav="adhkar"><span class="tic">📿</span><span>الأذكار</span></button>'+
+        '<button data-nav="more"><span class="tic">▦</span><span>الأقسام</span></button>';
+    }
+    /* --- Home daily tabs: آية اليوم / حديث اليوم / دعاء اليوم --- */
+    var verse=document.getElementById('verse-day-card');
+    var hadithTxt=document.getElementById('hadith-day-text');
+    var hadith=hadithTxt?hadithTxt.closest('.card'):null;
+    if(verse && hadith && !document.getElementById('daily-tabs')){
+      var wrap=document.createElement('div'); wrap.id='daily-wrap';
+      verse.parentNode.insertBefore(wrap, verse);
+      var tabs=document.createElement('div'); tabs.className='daily-tabs'; tabs.id='daily-tabs';
+      tabs.innerHTML='<button data-daily="verse" class="active">آية اليوم</button><button data-daily="hadith">حديث اليوم</button><button data-daily="dua">دعاء اليوم</button>';
+      wrap.appendChild(tabs);
+      var dua=document.createElement('div'); dua.className='card'; dua.id='dua-day-card';
+      dua.innerHTML='<h3>دعاء اليوم</h3><p class="quran-font" id="dua-day-text" style="font-size:1.35rem;line-height:2">…</p><p class="muted small" id="dua-day-ref"></p>';
+      wrap.appendChild(verse); wrap.appendChild(hadith); wrap.appendChild(dua);
+      hadith.style.display='none'; dua.style.display='none';
+      tabs.addEventListener('click',function(e){
+        var b=e.target.closest('[data-daily]'); if(!b) return;
+        tabs.querySelectorAll('button').forEach(function(x){x.classList.toggle('active',x===b);});
+        verse.style.display=b.dataset.daily==='verse'?'':'none';
+        hadith.style.display=b.dataset.daily==='hadith'?'':'none';
+        dua.style.display=b.dataset.daily==='dua'?'':'none';
+      });
+      /* Dua of the day: rotate through the app's existing verified Quran-dua refs */
+      (async function(){
+        try{
+          var refs=[[2,201],[3,8],[7,23],[14,40],[25,74],[2,286],[3,147],[66,8],[59,10],[40,7]];
+          var now=new Date(); var doy=Math.floor((now-new Date(now.getFullYear(),0,0))/864e5);
+          var ref=refs[doy%refs.length];
+          var ay=ayahByGlobal(await globalAyahNum(ref[0],ref[1]));
+          if(ay){
+            document.getElementById('dua-day-text').textContent=ay.text;
+            document.getElementById('dua-day-ref').textContent='سورة '+String(ay.surahName||'').replace(/^سُورَةُ /,'')+' — الآية '+ref[1];
+          }
+        }catch(e){}
+      })();
+    }
+  }catch(e){ if(window.console) console.warn('ghayth phase1',e); }
+})();
+</script>
+</body>
 </html>
