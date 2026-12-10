@@ -1113,7 +1113,7 @@ setTimeout(function(){if(sp.parentNode)sp.remove();},4500);
       window.scrollTo(0,0);
       if(view==='qibla') initQibla();
     }
-    document.addEventListener('click',e=>{ const b=e.target.closest('[data-nav]'); if(b){ go(b.dataset.nav); } });
+    document.addEventListener('click',e=>{ const b=e.target.closest('[data-nav]'); if(!b) return; /* bottom-nav-mushaf-page: تبويب المصحف يفتح مصحف الصفحات على آخر صفحة */ if(b.dataset.nav==='quran'&&b.closest('#tabbar')){ let lp=1; try{ lp=+localStorage.getItem('mshk:lastPage')||1; }catch(err){} openPage(lp); return; } go(b.dataset.nav); });
     /* ================== المواقيت ================== */
     const PRAYERS=[
       {key:'Fajr',ar:'الفجر',en:'Fajr'},{key:'Sunrise',ar:'الشروق',en:'Sunrise',noTrack:true},{key:'Dhuhr',ar:'الظهر',en:'Dhuhr'},
@@ -1657,7 +1657,7 @@ setTimeout(function(){if(sp.parentNode)sp.remove();},4500);
       return fullQuran;
     }
     async function openPage(n){
-      curPage=Math.min(604,Math.max(1,n)); go('page');
+      curPage=Math.min(604,Math.max(1,n)); go('page'); try{ localStorage.setItem('mshk:lastPage',String(curPage)); }catch(e){}
       $('#page-label').textContent=toAr(curPage);
       const body=$('#page-body'); body.textContent=L('جارٍ تحميل الصفحة…','Loading page…');
       try{
@@ -1684,7 +1684,7 @@ setTimeout(function(){if(sp.parentNode)sp.remove();},4500);
         }
       }catch(e){ body.textContent=L('تعذّر تحميل الصفحة — المصحف كاملاً يُحمّل أول مرة (حوالي ٢ ميجا) ويُحفظ في جهازك.','Could not load the page.'); }
     }
-    $('#btn-page-mode').addEventListener('click',()=>openPage(1));
+    $('#btn-page-mode').addEventListener('click',()=>{ let lp=1; try{ lp=+localStorage.getItem('mshk:lastPage')||1; }catch(e){} openPage(lp); });
     $('#page-go').addEventListener('click',()=>openPage(+$('#page-num').value||1));
     $('#page-prev').addEventListener('click',()=>openPage(curPage-1));
     $('#page-next').addEventListener('click',()=>openPage(curPage+1));
