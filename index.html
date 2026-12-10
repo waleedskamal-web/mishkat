@@ -240,20 +240,23 @@
       .page-ayahs{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:18px 14px;box-shadow:var(--shadow)}
       .page-ayahs .ptext{font-size:var(--quran-size);line-height:2.2;text-align:justify}
       /* ===== مصحف الصفحات — شكل مصحف المدينة (ألوان مشكاة: كريمي/أخضر، بدون ذهبي) ===== */
-      .mushaf-frame{background:#fffdf4;color:#1c2b26;border:2px solid var(--green);border-radius:14px;padding:10px;box-shadow:inset 0 0 0 3px #fffdf4,inset 0 0 0 4.5px var(--green),var(--shadow)}
-      .mushaf-inner{border:1px solid #b9d2c7;border-radius:9px;padding:14px 16px 10px;background:linear-gradient(180deg,#fffef9,#fdfaf0)}
-      .mushaf-head{display:flex;justify-content:space-between;align-items:center;gap:8px;border-bottom:1.5px solid #b9d2c7;padding-bottom:8px;margin-bottom:10px;font-weight:800;color:var(--green-deep);font-size:.98rem}
+      .mushaf-frame{background:#fffdf4;color:#1c2b26;border:2px solid var(--green);border-radius:14px;padding:6px;max-width:100%;overflow:hidden;box-shadow:inset 0 0 0 3px #fffdf4,inset 0 0 0 4.5px var(--green),var(--shadow)}
+      .mushaf-inner{border:1px solid #b9d2c7;border-radius:9px;padding:12px 10px 8px;overflow:hidden;max-width:100%;background:linear-gradient(180deg,#fffef9,#fdfaf0)}
+      .mushaf-head{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;border-bottom:1.5px solid #b9d2c7;padding-bottom:8px;margin-bottom:10px;font-weight:800;color:var(--green-deep);font-size:.98rem}
       .mushaf-frame .ptext{font-size:var(--quran-size);line-height:2.2;text-align:justify;text-align-last:center}
-      .mushaf-frame .surah-head{background:linear-gradient(180deg,var(--green),var(--green-deep));border-color:var(--green-deep);color:#f8f6f1;box-shadow:inset 0 0 0 3px var(--green),inset 0 0 0 4.5px #a8d8c8;margin:12px 0}
+      .mushaf-frame .surah-head{padding:8px 6px;gap:6px;background:linear-gradient(180deg,var(--green),var(--green-deep));border-color:var(--green-deep);color:#f8f6f1;box-shadow:inset 0 0 0 3px var(--green),inset 0 0 0 4.5px #a8d8c8;margin:12px 0}
       .mushaf-frame .surah-head .sname{color:#f8f6f1}
       .mushaf-frame .surah-head .sh-sub{color:#e3efeb}
       .mushaf-frame .sh-medal{background:rgba(248,246,241,.12);border-color:#a8d8c8;color:#e3efeb;box-shadow:none}
       .mushaf-frame .sh-medal b{color:#ffffff}
       .mushaf-frame .bismillah{color:#1c2b26}
       /* QCF V2 — مصحف المدينة سطر بسطر (Quran Foundation) */
-      .qcf-line{display:flex;justify-content:space-between;align-items:center;direction:rtl;line-height:1.8;font-size:calc(var(--quran-size)*1.02);white-space:nowrap}
-      .qcf-line.center{justify-content:center;gap:.32em}
-      .qcf-basmala{text-align:center;line-height:1.7;font-size:calc(var(--quran-size)*1.02);margin:2px 0}
+      .qcf-line{display:flex;justify-content:space-between;align-items:center;direction:rtl;line-height:1.95;min-height:1.95em;font-size:var(--qcf-size,min(calc(var(--quran-size)*1.02),5vw));white-space:nowrap;max-width:100%}
+      .qcf-line>span{flex:none}
+      #view-page{overflow-x:clip;padding-bottom:96px}
+      body{overflow-x:clip}
+      .qcf-line.center{justify-content:center;gap:.18em}
+      .qcf-basmala{text-align:center;line-height:1.9;font-size:var(--qcf-size,min(calc(var(--quran-size)*1.02),5vw));margin:2px 0;max-width:100%;overflow:hidden}
       .mushaf-foot{text-align:center;margin-top:12px;border-top:1.5px solid #b9d2c7;padding-top:8px}
       .mushaf-foot .pnum{display:inline-flex;align-items:center;justify-content:center;min-width:52px;height:38px;padding:0 12px;font-weight:800;color:var(--green-deep);background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 44'%3E%3Cg fill='none' stroke='%230f5b4e' stroke-width='1.6'%3E%3Cellipse cx='32' cy='22' rx='29' ry='19'/%3E%3Cellipse cx='32' cy='22' rx='24' ry='14.5'/%3E%3C/g%3E%3C/svg%3E") center/contain no-repeat}
       .mushaf-frame.night{background:#07231d;color:#f8f6f1;border-color:#2a6b5a;box-shadow:inset 0 0 0 3px #07231d,inset 0 0 0 4.5px #2a6b5a}
@@ -262,8 +265,8 @@
       .mushaf-frame.night .bismillah{color:#f8f6f1}
       .mushaf-frame.night .mushaf-foot{border-color:#24594c}
       .mushaf-frame.night .mushaf-foot .pnum{color:#e3efeb}
-      .mushaf-toolbar{position:sticky;bottom:76px;z-index:30;display:flex;gap:6px;margin-top:12px;background:var(--green-deep);border-radius:16px;padding:8px;box-shadow:var(--shadow)}
-      .mushaf-toolbar button{flex:1;min-height:52px;border:1px solid rgba(227,239,235,.4);background:rgba(255,255,255,.07);color:#f8f6f1;border-radius:12px;font-family:inherit;font-weight:800;font-size:.92rem;padding:4px 2px}
+      .mushaf-toolbar{position:sticky;bottom:calc(72px + env(safe-area-inset-bottom));z-index:30;display:flex;gap:6px;max-width:100%;margin-top:12px;background:var(--green-deep);border-radius:16px;padding:8px;box-shadow:var(--shadow)}
+      .mushaf-toolbar button{flex:1;min-width:0;min-height:52px;border:1px solid rgba(227,239,235,.4);background:rgba(255,255,255,.07);color:#f8f6f1;border-radius:12px;font-family:inherit;font-weight:800;font-size:.92rem;padding:4px 2px}
       .mushaf-toolbar button.on{background:#f8f6f1;color:var(--green-deep)}
       .mushaf-more{display:flex;gap:8px;margin-top:8px}
       .mushaf-more button{flex:1;min-height:46px}
@@ -1621,7 +1624,7 @@ setTimeout(function(){if(sp.parentNode)sp.remove();},4500);
     $('#toggle-translation').addEventListener('click',()=>{ showTrans=!showTrans; if(curSurah) openSurah(curSurah); });
     function syncNightReadBtn(){ const b=$('#btn-night-read'); if(b) b.textContent=effectiveTheme()==='light'? L('🌙 ليلي','🌙 Dark') : L('☀️ نهاري','☀️ Light'); }
     $('#btn-night-read').addEventListener('click',()=>{ const next=effectiveTheme()==='light'?'dark':'light'; setTheme(next); syncNightReadBtn(); toast(next==='light'? L('الوضع النهاري ☀️','Light mode ☀️') : L('الوضع الليلي 🌙','Dark mode 🌙')); });
-    function setQuranFont(v){ S.quranFont=Math.min(2.6,Math.max(1.1,v)); document.documentElement.style.setProperty('--quran-size',S.quranFont+'rem'); saveSettings(); }
+    function setQuranFont(v){ S.quranFont=Math.min(2.6,Math.max(1.1,v)); document.documentElement.style.setProperty('--quran-size',S.quranFont+'rem'); saveSettings(); if(typeof fitQcfPage==='function') fitQcfPage(); }
     $('#font-plus').addEventListener('click',()=>setQuranFont(S.quranFont+0.15));
     $('#font-minus').addEventListener('click',()=>setQuranFont(S.quranFont-0.15));
     $('#reader-khushu').addEventListener('click',()=>{ document.body.classList.toggle('focus-mode'); toast(document.body.classList.contains('focus-mode')? L('وضع الخشوع — دوس على 🧘 تاني للخروج','Focus mode — tap 🧘 again to exit') : L('خرجت من وضع الخشوع','Exited focus mode')); });
@@ -1669,6 +1672,23 @@ setTimeout(function(){if(sp.parentNode)sp.remove();},4500);
       await Promise.race([ff.load(),new Promise((_,rej)=>setTimeout(()=>rej(new Error('font timeout')),12000))]);
       document.fonts.add(ff); qcfFontCache[fam]=1; return fam;
     }
+    /* ضبط خط QCF على عرض الإطار: أطول سطر في الصفحة (~16em) لازم يدخل كاملًا بلا قصّ */
+    function fitQcfPage(){
+      const body=$('#page-body'); if(!body) return;
+      const lines=[...body.querySelectorAll('.qcf-line')]; if(!lines.length) return;
+      const inner=body.clientWidth; if(!inner) return;
+      body.style.setProperty('--qcf-size','20px');
+      const naturalsEm=lines.map(el=>[...el.children].reduce((a,sp)=>a+sp.getBoundingClientRect().width,0)/20);
+      const maxEm=Math.max(...naturalsEm); if(!maxEm) return;
+      const userPx=(S.quranFont||1.65)*16*1.02;
+      const size=Math.max(13,Math.min(userPx,inner/maxEm*0.995));
+      body.style.setProperty('--qcf-size',size.toFixed(2)+'px');
+      /* سطر قصير في المطبوع (آخر سورة/صفحة 1-2) يتوسّط، والباقي يتبرّر لعرض الصفحة */
+      lines.forEach((el,i)=>{ const n=el.children.length; el.classList.toggle('center',n<2||(naturalsEm[i]*size<inner*0.86&&(naturalsEm[i]+0.18*(n-1))*size<inner*0.98)); });
+    }
+    let qcfFitTimer=null;
+    window.addEventListener('resize',()=>{ clearTimeout(qcfFitTimer); qcfFitTimer=setTimeout(fitQcfPage,120); });
+    window.addEventListener('orientationchange',()=>setTimeout(fitQcfPage,250));
     async function renderQcfPage(body,page){
       const QCF=window.MSHK_QCF;
       if(!QCF||!QCF.pages||!QCF.pages[page-1]) throw new Error('no qcf data');
@@ -1690,12 +1710,7 @@ setTimeout(function(){if(sp.parentNode)sp.remove();},4500);
       }
       if(!html) throw new Error('empty page');
       body.innerHTML=html;
-      /* سطر قصير في المطبوع (آخر سورة/صفحة 1-2) يتوسّط، والباقي يتبرّر لعرض الصفحة */
-      body.querySelectorAll('.qcf-line').forEach(el=>{
-        const spans=[...el.children]; if(spans.length<2){ el.classList.add('center'); return; }
-        const natural=spans.reduce((a,sp)=>a+sp.getBoundingClientRect().width,0);
-        if(natural < el.clientWidth*0.86) el.classList.add('center');
-      });
+      fitQcfPage();
       if(page<604) loadQcfFont(page+1).catch(()=>{});
     }
     async function openPage(n){
