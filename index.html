@@ -2,7 +2,7 @@
 <html lang="ar" dir="rtl">
   <head>
     <meta charset="utf-8" />
-    <script>try{var __ms=JSON.parse(localStorage.getItem('mshk:settings')||'{}');var __mt=__ms.theme;if(__mt==='dark'||__mt==='auto')__mt='green';if(__mt)document.documentElement.dataset.theme=__mt;}catch(e){}</script>
+    <script>try{var __ms=JSON.parse(localStorage.getItem('mshk:settings')||'{}');var __mt=__ms.theme;__mt={green:'lavender',navy:'sky',brown:'apricot'}[__mt]||__mt;if(__mt&&__mt!=='auto')document.documentElement.dataset.theme=__mt;}catch(e){}</script>
     <script id="hatch-space-target">
     (() => {
       const params = new URLSearchParams(location.hash.slice(1));
@@ -362,6 +362,24 @@
       .lang-seg button{font-weight:800}
       html[dir="ltr"] body{letter-spacing:0}
     </style>
+  <style id="ghayth-style">
+  body{background:linear-gradient(180deg,#f8f6f1,#f3efe4 40%,#eef4ef)}
+  .card{border-radius:22px;border:1px solid rgba(15,91,78,.08);box-shadow:0 4px 18px rgba(15,91,78,.07)}
+  #view-home .card:nth-of-type(odd){background:linear-gradient(150deg,#ffffff,#eef6f1)}
+  #view-home .card:nth-of-type(even){background:linear-gradient(150deg,#ffffff,#f6f1e6)}
+  .hero{background:linear-gradient(165deg,#f6ecd7 0%,#d9ecdf 34%,#7fbfa8 68%,#0f5b4e 100%)!important;border-radius:28px;color:#0e3a30;box-shadow:0 10px 30px rgba(15,91,78,.22)}
+  .hero .next-name{color:#0b463a}
+  .hero .countdown{color:#08382e}
+  .hero .hijri,.hero .greg,.hero .next-label,.hero .next-time,.hero .cityline{color:#14532d;opacity:.92}
+  #tabbar{position:fixed;bottom:10px;inset-inline:12px;border-radius:26px;box-shadow:0 8px 28px rgba(14,85,72,.25);border:1px solid rgba(15,91,78,.12);padding:6px}
+  #tabbar button{border-radius:20px}
+  #tabbar button.active{background:var(--green-soft,#e3efeb);color:var(--green,#0f5b4e)}
+  .view{padding-bottom:96px}
+  .daily-tabs{display:flex;gap:6px;background:rgba(15,91,78,.08);border-radius:18px;padding:5px;margin:14px 0 10px}
+  .daily-tabs button{flex:1;border:0;background:transparent;padding:10px 4px;border-radius:14px;font:inherit;font-weight:700;color:var(--ink-soft,#3f5f55);cursor:pointer}
+  .daily-tabs button.active{background:#fff;color:var(--green,#0f5b4e);box-shadow:0 2px 8px rgba(15,91,78,.12)}
+  .list-row{border-radius:18px}
+</style>
   </head>
   <body>
 <style>
@@ -895,11 +913,11 @@ setTimeout(function(){if(sp.parentNode)sp.remove();},4500);
 
     <!-- bottom nav -->
     <nav id="tabbar">
-      <button data-nav="home" class="active"><span class="tic">🏠</span><span data-i18n="tabHome">الرئيسية</span></button>
-      <button data-nav="quran"><span class="tic">📖</span><span data-i18n="tabQuran">القرآن</span></button>
-      <button data-nav="adhkar"><span class="tic">📿</span><span data-i18n="tabAdhkar">الأذكار</span></button>
-      <button data-nav="hadith"><span class="tic">📚</span><span data-i18n="tabHadith">الحديث</span></button>
-      <button data-nav="more"><span class="tic">☰</span><span data-i18n="tabMore">المزيد</span></button>
+      <button data-nav="home" class="active"><span class="tic">🏠</span><span>الرئيسية</span></button>
+      <button data-nav="prayer"><span class="tic">🕌</span><span>الصلاة</span></button>
+      <button data-nav="quran"><span class="tic">📖</span><span>المصحف</span></button>
+      <button data-nav="adhkar"><span class="tic">📿</span><span>الأذكار</span></button>
+      <button data-nav="more"><span class="tic">▦</span><span>الأقسام</span></button>
     </nav>
 
     <button id="theme-toggle" aria-label="تبديل الوضع النهاري والليلي" title="نهاري / ليلي">🌙</button>
@@ -3021,25 +3039,7 @@ setTimeout(function(){if(sp.parentNode)sp.remove();},4500);
       });
     }
     </script>
-  <!-- ===== Ghayth-style redesign Phase 1: visual identity + home ===== -->
-<style id="ghayth-style">
-  body{background:linear-gradient(180deg,#f8f6f1,#f3efe4 40%,#eef4ef)}
-  .card{border-radius:22px;border:1px solid rgba(15,91,78,.08);box-shadow:0 4px 18px rgba(15,91,78,.07)}
-  #view-home .card:nth-of-type(odd){background:linear-gradient(150deg,#ffffff,#eef6f1)}
-  #view-home .card:nth-of-type(even){background:linear-gradient(150deg,#ffffff,#f6f1e6)}
-  .hero{background:linear-gradient(165deg,#f6ecd7 0%,#d9ecdf 34%,#7fbfa8 68%,#0f5b4e 100%)!important;border-radius:28px;color:#0e3a30;box-shadow:0 10px 30px rgba(15,91,78,.22)}
-  .hero .next-name{color:#0b463a}
-  .hero .countdown{color:#08382e}
-  .hero .hijri,.hero .greg,.hero .next-label,.hero .next-time,.hero .cityline{color:#14532d;opacity:.92}
-  #tabbar{position:fixed;bottom:10px;inset-inline:12px;border-radius:26px;box-shadow:0 8px 28px rgba(14,85,72,.25);border:1px solid rgba(15,91,78,.12);padding:6px}
-  #tabbar button{border-radius:20px}
-  #tabbar button.active{background:var(--green-soft,#e3efeb);color:var(--green,#0f5b4e)}
-  .view{padding-bottom:96px}
-  .daily-tabs{display:flex;gap:6px;background:rgba(15,91,78,.08);border-radius:18px;padding:5px;margin:14px 0 10px}
-  .daily-tabs button{flex:1;border:0;background:transparent;padding:10px 4px;border-radius:14px;font:inherit;font-weight:700;color:var(--ink-soft,#3f5f55);cursor:pointer}
-  .daily-tabs button.active{background:#fff;color:var(--green,#0f5b4e);box-shadow:0 2px 8px rgba(15,91,78,.12)}
-  .list-row{border-radius:18px}
-</style>
+  
 <script id="ghayth-phase1">
 (function(){
   try{
@@ -3062,16 +3062,7 @@ setTimeout(function(){if(sp.parentNode)sp.remove();},4500);
       VIEW_TABS.prayer='prayer'; VIEW_TABS.hadith='more'; VIEW_TABS['hadith-reader']='more';
       VIEW_TABS.tasbih='adhkar'; VIEW_TABS.qibla='prayer';
     }
-    /* --- Bottom nav: الرئيسية / الصلاة / المصحف / الأذكار / الأقسام --- */
-    var tabbar=document.getElementById('tabbar');
-    if(tabbar){
-      tabbar.innerHTML=
-        '<button data-nav="home" class="active"><span class="tic">🏠</span><span>الرئيسية</span></button>'+
-        '<button data-nav="prayer"><span class="tic">🕌</span><span>الصلاة</span></button>'+
-        '<button data-nav="quran"><span class="tic">📖</span><span>المصحف</span></button>'+
-        '<button data-nav="adhkar"><span class="tic">📿</span><span>الأذكار</span></button>'+
-        '<button data-nav="more"><span class="tic">▦</span><span>الأقسام</span></button>';
-    }
+    /* --- Bottom nav is static markup in initial HTML (no flash) --- */
     /* --- Home daily tabs: آية اليوم / حديث اليوم / دعاء اليوم --- */
     var verse=document.getElementById('verse-day-card');
     var hadithTxt=document.getElementById('hadith-day-text');
